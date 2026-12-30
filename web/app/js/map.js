@@ -95,5 +95,8 @@ export function createMap(node, onSelect) {
     }
   }
 
-  return { draw, frame };
+  /** Call after the map has been hidden and shown again. */
+  const resize = () => map.invalidateSize();
+
+  return { draw, frame, resize };
 }

@@ -1,4 +1,5 @@
-// The screen: the list, the map and keeping them up to date.
+// The screen: the lists, the map and keeping them up to date.
+import { createChecklist } from './checklist.js';
 import { RELAY_URL } from './config.js';
 import { createFeed } from './feed.js';
 import { Tracker } from './flights.js';
@@ -35,6 +36,35 @@ let selected = location.hash.slice(1).toUpperCase() || null;
 let framed = false;
 const logbook = createLogbook(() => localStorage);
 let unsaved = false; // the last tick couldn't be saved
+const checklist = createChecklist(logbook, tick);
+
+/** Ticks or unticks a plane, then redraws both lists that show it. */
+function tick(registration, flown) {
+  unsaved = !logbook.set(registration, flown);
+  renderList();
+  checklist.draw(unsaved);
+}
+
+function showPlanes(on) {
+  document.querySelector('main').classList.toggle('show-planes', on);
+  $('live').hidden = on;
+  $('hangar').hidden = !on;
+  $('tab-live').setAttribute('aria-pressed', String(!on));
+  $('tab-planes').setAttribute('aria-pressed', String(on));
+  if (on) {
+    checklist.draw(unsaved);
+  } else {
+    map?.resize();
+    frameOnce();
+  }
+}
+
+/** Fits the map to the flights the first time there are some and the map is on screen. */
+function frameOnce() {
+  if (framed || !data.flights.length || !$('map').offsetWidth) return;
+  framed = true;
+  map?.frame(data.flights, selected);
+}
 const map = createMap($('map'), (callsign) => select(callsign));
 
 const title = (f) => f.flightNumber ?? f.callsign;
@@ -171,10 +201,7 @@ function flownTick(f) {
     type: 'checkbox',
     'data-tick': reg,
     checked: logbook.has(reg),
-    onchange: () => {
-      unsaved = !logbook.set(reg, box.checked);
-      renderList();
-    },
+    onchange: () => tick(reg, box.checked),
   });
   return [
     h('label', { class: 'tick' }, box, 'I’ve flown on this plane'),
@@ -270,6 +297,7 @@ function render() {
 }
 
 function select(callsign) {
+  if (!$('hangar').hidden) showPlanes(false); // a plane tapped on the map beside "My planes"
   selected = callsign;
   history.replaceState(null, '', callsign ? `#${callsign}` : location.pathname);
   render();
@@ -294,10 +322,7 @@ async function refresh() {
     }
   }
   render();
-  if (!framed && data.flights.length) {
-    framed = true;
-    map?.frame(data.flights, selected);
-  }
+  frameOnce();
   timer = setTimeout(refresh, Math.max(60, data.retryAfterSeconds) * 1000);
 }
 
@@ -306,6 +331,9 @@ if (!map) {
   $('map').textContent = 'The map could not load. The flight list still works.';
 }
 $('search').addEventListener('input', renderList);
+$('tab-live').addEventListener('click', () => showPlanes(false));
+$('tab-planes').addEventListener('click', () => showPlanes(true));
+checklist.draw();
 document.addEventListener('visibilitychange', refresh);
 refresh();
 

@@ -14,6 +14,7 @@ export function createLogbook(storage) {
   }
   return {
     has: (registration) => ticked.has(registration),
+    all: () => [...ticked],
     /** Returns false if the tick couldn't be saved for next time. */
     set(registration, flown) {
       if (flown) ticked.add(registration);

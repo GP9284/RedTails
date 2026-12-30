@@ -5,6 +5,7 @@ and roughly how long is left. Choose a flight for photos of the aircraft to swip
 when it's due to land and how long the flight is. You can search by plane name, flight, city,
 airport or registration.
 Tick **I’ve flown on this plane** to mark an aircraft. Ticks are saved on your device only.
+**My planes** lists the whole fleet to tick off, counts how many you've flown on, and can show just those, or the rest.
 
 ## Put it on your iPhone or iPad
 

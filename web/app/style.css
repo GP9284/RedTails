@@ -65,7 +65,11 @@ body {
 }
 .masthead p { margin: 0; text-align: right; font-size: 13px; }
 
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 390px 1fr; }
+.tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--rule); }
+.tabs button { flex: 0 1 195px; min-height: 44px; font: 600 14px var(--font); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.tabs button[aria-pressed='true'] { color: var(--strong); border-bottom-color: var(--red); }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 390px 1fr; grid-template-rows: minmax(0, 1fr); }
 
 .panel { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--rule); }
 .tools { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
@@ -137,6 +141,23 @@ li { border-bottom: 1px solid var(--rule); }
 .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; color: var(--strong); cursor: pointer; }
 .tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--red); cursor: pointer; }
 .tick input:focus-visible { outline-offset: 2px; }
+/* My planes */
+.score { display: grid; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--rule); }
+.score p { margin: 0; }
+#score { color: var(--muted); }
+#score strong { font-size: 30px; font-weight: 700; color: var(--strong); }
+.meter { height: 8px; overflow: hidden; background: var(--rule); border-radius: 999px; }
+.meter span { display: block; height: 100%; background: var(--red); }
+.filters { display: flex; gap: 8px; }
+.filters button { flex: 1; min-height: 40px; font: 600 13px var(--font); color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
+.filters button[aria-pressed='true'] { color: #fff; background: var(--red); border-color: var(--red); }
+.filters button:focus-visible { outline-offset: 2px; }
+.group { display: flex; justify-content: space-between; margin: 0; padding: 18px 16px 6px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--rule); }
+.plane { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; cursor: pointer; }
+.plane input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--red); }
+.plane input:focus-visible { outline-offset: 2px; }
+.plane .name { flex: 1; min-width: 0; font-size: 17px; }
+
 .photo { min-width: 0; }
 .strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .strip::-webkit-scrollbar { display: none; }
@@ -178,7 +199,11 @@ footer a { color: var(--strong); }
 .plane-marker.lost svg { filter: grayscale(1); opacity: 0.6; }
 
 @media (max-width: 760px) {
+  .tabs button { flex: 1; }
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42fr) minmax(0, 58fr); }
+  /* "My planes" takes the whole screen. */
+  main.show-planes { grid-template-rows: minmax(0, 1fr); }
+  main.show-planes #map { display: none; }
   #map { order: -1; }
   .panel { border-right: 0; border-top: 1px solid var(--rule); }
 }

@@ -3,7 +3,7 @@ const CACHE = 'redtails';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/Montserrat.woff',
-  ...['app', 'config', 'feed', 'flights', 'geo', 'logbook', 'map', 'names', 'photos', 'samples', 'sources', 'ui'].map((name) => `js/${name}.js`),
+  ...['app', 'checklist', 'config', 'feed', 'flights', 'geo', 'logbook', 'map', 'names', 'photos', 'samples', 'sources', 'ui'].map((name) => `js/${name}.js`),
 ];
 
 self.addEventListener('install', (event) => {

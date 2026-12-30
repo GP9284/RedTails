@@ -24,8 +24,13 @@
     <p id="count" aria-live="polite">Finding flights…</p>
   </header>
 
+  <nav class="tabs" aria-label="Views">
+    <button type="button" id="tab-live" aria-pressed="true">Live flights</button>
+    <button type="button" id="tab-planes" aria-pressed="false">My planes <span id="tab-score"></span></button>
+  </nav>
+
   <main>
-    <section class="panel" aria-label="Flights">
+    <section class="panel" id="live" aria-label="Flights">
       <div class="tools">
         <input id="search" type="search" placeholder="Plane, flight or city" aria-label="Search flights" autocomplete="off">
         <p id="updated"></p>
@@ -38,6 +43,22 @@
           <p>RedTails is an unofficial fan project. It is not affiliated with or endorsed by Virgin Atlantic.</p>
           <p>Positions from <a href="https://adsb.lol">adsb.lol</a> (ODbL). Routes from <a href="https://adsbdb.com">adsbdb.com</a>. Photos from <a href="https://commons.wikimedia.org">Wikimedia Commons</a>, credited on each. Flight times are estimates.</p>
         </footer>
+      </div>
+    </section>
+    <section class="panel" id="hangar" aria-label="My planes" hidden>
+      <div class="score">
+        <p id="score" aria-live="polite"></p>
+        <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+        <div class="filters" role="group" aria-label="Show">
+          <button type="button" data-show="all" aria-pressed="true">All</button>
+          <button type="button" data-show="flown" aria-pressed="false">Flown</button>
+          <button type="button" data-show="not" aria-pressed="false">Not yet</button>
+        </div>
+        <p id="save-warning" class="times-note" hidden>Your browser isn’t letting this save, so ticks will be forgotten when you close the app.</p>
+      </div>
+      <div class="scroller">
+        <div id="planes"></div>
+        <p id="no-planes" class="empty" hidden></p>
       </div>
     </section>
     <div id="map" role="region" aria-label="Map of flights"></div>
