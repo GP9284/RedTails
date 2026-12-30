@@ -1,6 +1,7 @@
 // The recap animation, drawn on a tall canvas for sharing. Every frame depends only on the time asked for.
 // Our own drawings throughout: no airline artwork or logos, and nothing that needs crediting.
 import { bearing, greatCircle } from './geo.js';
+import { landFrom } from './globe.js';
 import { EARTH_MILES } from './recap.js';
 import { LIVERY } from './ui.js';
 
@@ -75,6 +76,19 @@ function trails(ctx, x, y, length, colour) {
   ctx.restore();
 }
 
+/** Paints the land on a globe seen from above `centre`. */
+function land(ctx, centre, x, y, r, colour) {
+  ctx.fillStyle = colour;
+  for (const loops of landFrom(centre)) {
+    ctx.beginPath();
+    for (const loop of loops) {
+      loop.forEach(([east, north], i) => ctx[i ? 'lineTo' : 'moveTo'](x + east * r, y - north * r));
+      ctx.closePath();
+    }
+    ctx.fill('evenodd');
+  }
+}
+
 // ---- The scenes. Each draws itself `t` seconds after it starts. ----
 
 function title(ctx, t, s) {
@@ -112,9 +126,11 @@ function distance(ctx, t, s) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-  ctx.lineWidth = 3;
-  graticule(ctx, globe({ lat: 20, lon: t * 40 }, x, y, r));
+  const turned = { lat: 20, lon: t * 40 - 60 };
+  land(ctx, turned, x, y, r, '#8d5cab');
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 2;
+  graticule(ctx, globe(turned, x, y, r));
   const laps = s.miles / EARTH_MILES;
   const travelled = Math.min(laps, 3) * ease((t - 0.3) / 2);
   ctx.strokeStyle = RED;
@@ -191,7 +207,8 @@ function map(ctx, t, s) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(205,185,220,0.22)';
+  land(ctx, centre, x, y, r, '#72438f');
+  ctx.strokeStyle = 'rgba(205,185,220,0.14)';
   ctx.lineWidth = 2;
   graticule(ctx, project);
 
@@ -203,9 +220,13 @@ function map(ctx, t, s) {
     if (!drawn) return;
     const points = greatCircle(route.from, route.to, 80);
     const upTo = points.slice(0, Math.max(2, Math.ceil(points.length * drawn)));
-    ctx.strokeStyle = '#ff2d4b';
-    ctx.lineWidth = 7 + Math.min(route.count - 1, 4) * 2;
-    path(ctx, project, upTo);
+    const width = 7 + Math.min(route.count - 1, 4) * 2;
+    // A dark edge first, so the line stands out over land as well as sea.
+    for (const [colour, thick] of [[NIGHT, width + 6], ['#ff2d4b', width]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = thick;
+      path(ctx, project, upTo);
+    }
     const [lat, lon] = upTo[upTo.length - 1];
     const at = project(lat, lon);
     if (at && drawn < 1) {

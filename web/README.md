@@ -100,6 +100,8 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/extras.js`: arrivals, the tracked flight and the nearest plane
 - `app/js/alerts.js`: signing up for take-off alerts
 - `app/js/recap.js`, `recapfilm.js` and `recapview.js`: the figures, the animation and its screen
+- `app/js/globe.js` and `land.js`: the land on the recap's globe, from [Natural Earth](https://www.naturalearthdata.com)
+  (public domain, `ne_110m_land` rounded to a tenth of a degree)
 - `app/js/airports.js`: the airports the logbook offers
 - `app/js/names.js`: each aircraft's name, and who is on its nose where Virgin says. Add new ones
   here as they join the fleet. The nose artwork belongs to Virgin, so don't copy it into the app
