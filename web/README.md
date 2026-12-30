@@ -5,8 +5,15 @@ and roughly how long is left. Choose a flight for photos of the aircraft to swip
 when it's due to land and how long the flight is. You can search by plane name, flight, city,
 airport code (LHR or EGLL) or registration, and **Filters** narrows the list and the map by where a flight is from
 and to, whether it's in the air, and the type of aircraft.
-Tick **I’ve flown on this plane** to mark an aircraft. Ticks are saved on your device only.
-**My planes** lists the whole fleet to tick off, counts how many you've flown on, and can show just those, or the rest.
+Tick **I’ve flown on this plane** or **I’ve spotted it** to mark an aircraft.
+
+- **Overhead now** finds the Virgin plane nearest to you. It asks for your location, which stays on your device.
+- **Track my flight** keeps one flight number at the top of the list.
+- **Arrivals** shows what's on its way to one airport, soonest first.
+- **My planes** lists the whole fleet to tick off as flown or spotted, and awards badges.
+- **Logbook** keeps your flights and adds up the miles, airports and countries. It can also save a backup
+  of your ticks and logbook, and restore one. Both are saved on your device only, so keep a backup.
+- **Alerts** send a notification when a plane you've chosen takes off.
 
 ## Put it on your iPhone or iPad
 
@@ -41,6 +48,14 @@ Every five minutes is 288 requests a day, which leaves room within adsb.lol's da
 
 If the app is published somewhere other than `gp9284.github.io`, add that address to `ALLOWED` in the relay.
 
+### Take-off alerts
+
+Alerts use the `PLANES` store and timer above, so there's nothing more to set up: paste the current
+`relay/worker.js` into the Worker and deploy it. The relay makes its own signing key the first time and
+keeps it in the store. Deleting the key there turns existing alerts off until each is switched on again.
+
+On an iPhone or iPad (16.4 or later), alerts only work from the app on the Home Screen.
+
 ## Run it on a computer
 
 There's nothing to install or build. In this folder, `npm start` serves the app at
@@ -60,6 +75,11 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - **Lines and times** are great-circle estimates, not the filed flight path or a schedule. The
   position feed has no departure or arrival times, so they're worked out from distance and speed
   and can be out by half an hour or more. A take-off is exact only if the app was open to see it.
+- **Alerts** can be about five minutes late, as the timer only looks that often. A take-off nobody's
+  receiver hears is missed. The relay keeps each browser's notification address and chosen planes,
+  for up to 50 browsers.
+- **Tracking a flight** with a letter on the end of its callsign, such as VIR3N, matches on the
+  number. That's usually right, and the app says "Probably".
 - **Photos** come from [Wikimedia Commons](https://commons.wikimedia.org), found by registration.
   They're of the right aircraft but may be a few years old, and a new one may have none. Each is
   shown with its photographer and licence, which must stay.
@@ -72,6 +92,11 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/sources.js` and `app/js/feed.js`: fetching positions and routes, and putting them together
 - `app/js/app.js` and `app/js/map.js`: the list and the map
 - `app/js/photos.js`: finding a photo of an aircraft
+- `app/js/checklist.js`, `arrivalsview.js` and `logbookview.js`: the other three screens
+- `app/js/ticks.js`, `journal.js`, `badges.js` and `backup.js`: what you've ticked and logged
+- `app/js/extras.js`: arrivals, the tracked flight and the nearest plane
+- `app/js/alerts.js`: signing up for take-off alerts
+- `app/js/airports.js`: the airports the logbook offers
 - `app/js/names.js`: each aircraft's name, and who is on its nose where Virgin says. Add new ones
   here as they join the fleet. The nose artwork belongs to Virgin, so don't copy it into the app
 - `app/js/samples.js`: the made-up flights

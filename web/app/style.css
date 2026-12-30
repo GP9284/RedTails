@@ -67,7 +67,7 @@ body {
 #updated { font-size: 11px; opacity: 0.8; }
 
 .tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--rule); }
-.tabs button { flex: 0 1 195px; min-height: 44px; font: 600 14px var(--font); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.tabs button { flex: 0 1 110px; min-height: 44px; padding: 0 4px; font: 600 14px var(--font); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
 .tabs button[aria-pressed='true'] { color: var(--strong); border-bottom-color: var(--red); }
 
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 390px 1fr; grid-template-rows: minmax(0, 1fr); }
@@ -172,11 +172,75 @@ li { border-bottom: 1px solid var(--rule); }
 .filters button { flex: 1; min-height: 40px; font: 600 13px var(--font); color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
 .filters button[aria-pressed='true'] { color: #fff; background: var(--red); border-color: var(--red); }
 .filters button:focus-visible { outline-offset: 2px; }
-.group { display: flex; justify-content: space-between; margin: 0; padding: 18px 16px 6px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--rule); }
-.plane { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; cursor: pointer; }
-.plane input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--red); }
-.plane input:focus-visible { outline-offset: 2px; }
-.plane .name { flex: 1; min-width: 0; font-size: 17px; }
+/* A plane's name, then a column each for flown, spotted and the alert. */
+.group, .plane { display: grid; grid-template-columns: minmax(0, 1fr) 48px 56px 48px; align-items: center; column-gap: 4px; padding-inline: 16px 8px; }
+.group { margin: 0; padding-block: 18px 6px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--rule); }
+.group span:not(.who) { text-align: center; }
+.plane { min-height: 56px; padding-block: 4px; }
+.plane .who { display: flex; flex-direction: column; min-width: 0; }
+.plane .name { font-size: 16px; }
+.box { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
+.box input { width: 22px; height: 22px; margin: 0; accent-color: var(--red); cursor: pointer; }
+.box input:focus-visible { outline-offset: 2px; }
+.bell { min-height: 36px; font: 600 12px var(--font); color: var(--muted); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
+.bell[aria-pressed='true'] { color: #fff; background: var(--red); border-color: var(--red); }
+
+.badges { border-bottom: 1px solid var(--rule); }
+.badges summary { padding: 12px 16px; font-weight: 600; color: var(--strong); cursor: pointer; }
+.badge { display: flex; gap: 12px; align-items: center; padding: 8px 16px; }
+.medal { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rule); color: var(--muted); font-size: 20px; }
+.earned .medal { color: #fff; background: var(--red); border-color: var(--aubergine); }
+.badge-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.badge-text > span { color: var(--muted); }
+.badge-text .meter { display: block; height: 5px; }
+
+/* Buttons shared by the cards and forms. */
+.actions button, .card button, .pin button, .trip button, .backup button, .tracked-label button {
+  min-height: 40px; padding: 0 14px; font: 600 13px var(--font); color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer;
+}
+.card button, .tracked-label button { flex: none; white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button[aria-pressed='true'], .log-form .primary { color: #fff; background: var(--red); border-color: var(--red); }
+.ticks { display: flex; flex-direction: column; }
+
+.card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--rule); background: var(--raised); }
+.card p { flex: 1; margin: 0; }
+.pin { border-bottom: 1px solid var(--rule); }
+.pin > button { margin: 8px 16px; }
+.pin form { display: flex; gap: 8px; padding: 0 16px 10px; }
+.pin input { flex: 1; min-width: 0; padding: 8px 12px; font: inherit; font-size: 16px; color: inherit; background: var(--background); border: 1px solid var(--rule); border-radius: 8px; }
+.pin p { margin: 0; padding: 10px 16px; font-size: 13px; color: var(--muted); }
+.pin p button { margin-top: 6px; }
+.tracked { border-left: 0; background: var(--raised); }
+.tracked-label { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 8px 16px 0; font-weight: 700; color: var(--accent); }
+
+.arrival { display: flex; gap: 14px; align-items: baseline; width: 100%; padding: 12px 16px; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.due { flex: none; width: 74px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.arrival .who, .trip .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.arrival .name { font-size: 17px; }
+#airport { width: 100%; min-height: 40px; padding: 0 10px; font: inherit; font-size: 16px; color: inherit; background: var(--background); border: 1px solid var(--rule); border-radius: 8px; }
+.hint { margin: 0; padding: 10px 16px; font-size: 12px; color: var(--muted); }
+.hint:empty { display: none; }
+
+.totals { display: grid; grid-template-columns: repeat(4, 1fr); padding: 14px 8px; text-align: center; border-bottom: 1px solid var(--rule); }
+.totals span { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
+.totals strong { font-size: 20px; color: var(--strong); }
+.log-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0 16px 8px; }
+.log-form h2, .backup h2 { grid-column: 1 / -1; margin: 14px 0 0; font-size: 15px; color: var(--strong); }
+.log-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
+.log-form .wide, .log-form .primary { grid-column: 1 / -1; }
+.log-form select, .log-form input { width: 100%; min-width: 0; min-height: 40px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--background); border: 1px solid var(--rule); border-radius: 8px; }
+.log-form .primary { min-height: 44px; font: 600 14px var(--font); border-radius: 999px; border: 0; cursor: pointer; }
+.trip { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.backup { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 0 16px 20px; border-top: 1px solid var(--rule); }
+.backup .hint { padding: 0; }
+.file { font-size: 13px; color: var(--muted); }
+.file input { display: block; max-width: 100%; margin-top: 6px; font: inherit; }
+
+/* The map fills this by stretching, however Leaflet chooses to position it. */
+.map-wrap { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; }
+#overhead { position: absolute; z-index: 1; left: 10px; bottom: 10px; min-height: 40px; padding: 0 16px; font: 600 13px var(--font); color: #fff; background: var(--aubergine); border: 2px solid #fff; border-radius: 999px; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); cursor: pointer; }
+.toast { position: fixed; z-index: 2; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; padding: 12px 16px; color: #fff; background: var(--aubergine); border: 1px solid #fff; border-radius: 12px; }
 
 .photo { min-width: 0; }
 .strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -220,14 +284,18 @@ footer a { color: var(--strong); }
 
 @media (max-width: 359px) {
   .sift { grid-template-columns: minmax(0, 1fr); }
+  .tabs button { font-size: 13px; white-space: nowrap; }
+  .tools { gap: 8px; padding-inline: 10px; }
+  .tools input { padding-inline: 10px; }
+  .tools button { padding: 0 10px; }
 }
 
 @media (max-width: 760px) {
   .tabs button { flex: 1; }
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42fr) minmax(0, 58fr); }
-  /* "My planes" takes the whole screen. */
-  main.show-planes { grid-template-rows: minmax(0, 1fr); }
-  main.show-planes #map { display: none; }
-  #map { order: -1; }
+  /* The other views take the whole screen. */
+  main.full { grid-template-rows: minmax(0, 1fr); }
+  main.full .map-wrap { display: none; }
+  .map-wrap { order: -1; }
   .panel { border-right: 0; border-top: 1px solid var(--rule); }
 }

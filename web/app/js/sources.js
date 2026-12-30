@@ -19,6 +19,7 @@ function airport(a) {
   return {
     code: a.iata_code || a.icao_code,
     ...(a.icao_code && { icao: a.icao_code }),
+    ...(a.country_name && { country: a.country_name }),
     city: a.municipality || a.name,
     lat: a.latitude,
     lon: a.longitude,

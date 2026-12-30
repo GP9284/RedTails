@@ -3,7 +3,7 @@ const CACHE = 'redtails';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/Montserrat.woff',
-  ...['app', 'checklist', 'config', 'feed', 'filters', 'flights', 'geo', 'logbook', 'map', 'names', 'photos', 'samples', 'sources', 'ui'].map((name) => `js/${name}.js`),
+  ...['airports', 'alerts', 'app', 'arrivalsview', 'backup', 'badges', 'checklist', 'config', 'extras', 'feed', 'filters', 'flights', 'format', 'geo', 'journal', 'logbookview', 'map', 'names', 'photos', 'samples', 'sources', 'ticks', 'ui'].map((name) => `js/${name}.js`),
 ];
 
 self.addEventListener('install', (event) => {
@@ -32,5 +32,32 @@ self.addEventListener('fetch', (event) => {
     } finally {
       clearTimeout(timer);
     }
+  })());
+});
+
+// Take-off alerts, sent by the relay.
+self.addEventListener('push', (event) => {
+  let note = {};
+  try {
+    note = event.data.json();
+  } catch {
+    // Show something anyway: a browser expects a notification for every message.
+  }
+  event.waitUntil(self.registration.showNotification(note.title ?? 'RedTails', {
+    body: note.body ?? '',
+    tag: note.tag,
+    icon: 'icons/icon-192.png',
+    data: { url: note.url ?? './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? './', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const [open] = (await self.clients.matchAll({ type: 'window' })).filter((c) => c.url.startsWith(self.registration.scope));
+    if (!open) return self.clients.openWindow(url);
+    await open.focus();
+    return open.navigate(url);
   })());
 });

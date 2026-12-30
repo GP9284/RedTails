@@ -28,8 +28,10 @@
   </header>
 
   <nav class="tabs" aria-label="Views">
-    <button type="button" id="tab-live" aria-pressed="true">Live flights</button>
-    <button type="button" id="tab-planes" aria-pressed="false">My planes <span id="tab-score"></span></button>
+    <button type="button" id="tab-live" data-view="live" aria-pressed="true">Live</button>
+    <button type="button" id="tab-arrivals" data-view="arrivals" aria-pressed="false">Arrivals</button>
+    <button type="button" id="tab-planes" data-view="hangar" aria-pressed="false">My planes</button>
+    <button type="button" id="tab-logbook" data-view="logbook" aria-pressed="false">Logbook</button>
   </nav>
 
   <main>
@@ -51,6 +53,15 @@
           <select id="type" aria-label="Aircraft type"><option value="">All aircraft</option></select>
         </div>
         <p id="showing" class="showing" hidden><span id="shown-count"></span> <button type="button" id="clear">Clear</button></p>
+        <div id="overhead-card" class="card" role="status" hidden></div>
+        <div id="pin" class="pin">
+          <button type="button" id="pin-open" aria-expanded="false" aria-controls="pin-form">Track my flight</button>
+          <form id="pin-form" hidden>
+            <input id="pin-input" type="text" placeholder="Flight number, like VS3" aria-label="Flight number" autocomplete="off" autocapitalize="characters">
+            <button type="submit">Track</button>
+          </form>
+          <p id="pin-status" role="status" hidden></p>
+        </div>
         <ul id="flights"></ul>
         <p id="empty" class="empty" hidden></p>
         <footer>
@@ -66,16 +77,56 @@
         <div class="filters" role="group" aria-label="Show">
           <button type="button" data-show="all" aria-pressed="true">All</button>
           <button type="button" data-show="flown" aria-pressed="false">Flown</button>
+          <button type="button" data-show="spotted" aria-pressed="false">Spotted</button>
           <button type="button" data-show="not" aria-pressed="false">Not yet</button>
         </div>
         <p id="save-warning" class="times-note" hidden>Your browser isn’t letting this save, so ticks will be forgotten when you close the app.</p>
       </div>
       <div class="scroller">
+        <details class="badges">
+          <summary id="badge-score">Badges</summary>
+          <ul id="badge-list"></ul>
+        </details>
         <div id="planes"></div>
         <p id="no-planes" class="empty" hidden></p>
       </div>
     </section>
-    <div id="map" role="region" aria-label="Map of flights"></div>
+    <section class="panel" id="arrivals" aria-label="Arrivals" hidden>
+      <div class="tools"><select id="airport" aria-label="Airport"></select></div>
+      <div class="scroller">
+        <ul id="arrival-list"></ul>
+        <p id="no-arrivals" class="empty" hidden></p>
+        <p class="hint">Landing times are estimates from distance and speed, in your local time. There are no scheduled times or delays.</p>
+      </div>
+    </section>
+    <section class="panel" id="logbook" aria-label="Logbook" hidden>
+      <div class="scroller">
+        <div id="totals" class="totals"></div>
+        <form id="log-form" class="log-form">
+          <h2>Add a flight</h2>
+          <label>From <select id="log-from" required><option value="">Choose</option></select></label>
+          <label>To <select id="log-to" required><option value="">Choose</option></select></label>
+          <label>Date <input id="log-date" type="date"></label>
+          <label>Flight number <input id="log-flight" type="text" placeholder="Optional" autocomplete="off" autocapitalize="characters" maxlength="10"></label>
+          <label class="wide">Plane <select id="log-plane"><option value="">Not sure</option></select></label>
+          <button type="submit" class="primary">Add to logbook</button>
+        </form>
+        <p id="log-message" class="hint" role="status"></p>
+        <ul id="trips"></ul>
+        <p id="no-trips" class="empty">No flights yet. Add the first one above.</p>
+        <div class="backup">
+          <h2>Backup</h2>
+          <p class="hint">Your ticks and logbook are saved only on this device. Keep a copy somewhere safe.</p>
+          <button type="button" id="save-backup">Save a backup</button>
+          <label class="file">Restore from a backup <input id="restore-backup" type="file" accept=".json,application/json"></label>
+        </div>
+      </div>
+    </section>
+    <div class="map-wrap">
+      <div id="map" role="region" aria-label="Map of flights"></div>
+      <button type="button" id="overhead">Overhead now</button>
+    </div>
+    <p id="toast" class="toast" role="status" hidden></p>
   </main>
   <noscript>RedTails needs JavaScript to be turned on.</noscript>
 </body>

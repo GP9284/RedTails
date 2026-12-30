@@ -99,8 +99,21 @@ export function createMap(node, onSelect) {
     }
   }
 
+  let youDot = null;
+  /** Marks where you are and shows it together with a plane. With nothing to mark, takes the mark away. */
+  function you(here, plane) {
+    youDot?.remove();
+    youDot = null;
+    if (!here) return;
+    youDot = L.circleMarker([here.lat, here.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 })
+      .bindTooltip(h('span', {}, 'You'), { permanent: true, direction: 'top', offset: [0, -10] })
+      .addTo(map);
+    followed = null;
+    map.fitBounds([[here.lat, here.lon], [plane.lat, plane.lon]], { padding: [60, 60], maxZoom: 9, animate: !stillness.matches });
+  }
+
   /** Call after the map has been hidden and shown again. */
   const resize = () => map.invalidateSize();
 
-  return { draw, frame, resize };
+  return { draw, frame, resize, you };
 }
