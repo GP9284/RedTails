@@ -58,7 +58,8 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/sources.js` and `app/js/feed.js`: fetching positions and routes, and putting them together
 - `app/js/app.js` and `app/js/map.js`: the list and the map
 - `app/js/photos.js`: finding a photo of an aircraft
-- `app/js/names.js`: each aircraft's name. Add new ones here as they join the fleet
+- `app/js/names.js`: each aircraft's name, and who is on its nose where Virgin says. Add new ones
+  here as they join the fleet. The nose artwork belongs to Virgin, so don't copy it into the app
 - `app/js/samples.js`: the made-up flights
 - `app/sw.js`: lets the app open offline. New files need adding to its list
 - `relay/`: the relay for live positions

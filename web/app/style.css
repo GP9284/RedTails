@@ -133,6 +133,8 @@ li { border-bottom: 1px solid var(--rule); }
 .photo figcaption { margin-top: 4px; font-size: 12px; color: var(--muted); }
 .photo figcaption a { display: inline; color: var(--strong); }
 .photo-note { margin: 0; font-size: 13px; color: var(--muted); }
+.nose-art { margin: 0; }
+.nose-art a { color: var(--strong); }
 .photo-wait { display: grid; place-items: center; aspect-ratio: 3 / 2; border-radius: 6px; background: var(--background); }
 .times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .times-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }

@@ -3,6 +3,7 @@ import { RELAY_URL } from './config.js';
 import { createFeed } from './feed.js';
 import { Tracker } from './flights.js';
 import { createMap } from './map.js';
+import { NOSE_ART_PAGE } from './names.js';
 import { findPhoto } from './photos.js';
 import { sampleAircraft, sampleRoute } from './samples.js';
 import { createRouteLookup, fetchAircraft } from './sources.js';
@@ -93,6 +94,9 @@ function photoFor(f) {
   return figure;
 }
 
+const noseArtLine = (f) => f.noseArt && h('p', { class: 'nose-art' },
+  'Nose art: ', h('strong', {}, f.noseArt), '. ', link(NOSE_ART_PAGE, 'See it on Virgin’s site'));
+
 /** Take-off, landing and flight time. A ~ marks an estimate. */
 function times(f) {
   if (!f.landingAt) {
@@ -152,7 +156,7 @@ function row(f) {
   h('span', { class: 'status' }, f.status),
   routeBar(f),
   note && h('span', { class: 'note' }, note)),
-  chosen && h('div', { class: 'more' }, photoFor(f), times(f), details(f)));
+  chosen && h('div', { class: 'more' }, photoFor(f), noseArtLine(f), times(f), details(f)));
 }
 
 function matches(f, query) {

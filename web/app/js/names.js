@@ -54,3 +54,20 @@ export const NAMES = {
 
 /** Null for an aircraft that isn't listed, such as a new or leased one. */
 export const planeName = (registration) => NAMES[registration?.toUpperCase()] ?? null;
+
+// Who is painted on the nose, where Virgin says so in "From Flying Lady to Flying Icons", read in
+// December 2026. The artwork is Virgin's, so the app names the figure and links to the page.
+export const NOSE_ART_PAGE = 'https://www.virginatlantic.com/inspiration/your-journey-with-us/virgin-atlantic-flying-icons';
+
+export const NOSE_ART = Object.fromEntries(Object.entries({
+  Arya: ['G-VNVR'],
+  Daley: ['G-VBOB', 'G-VRNB', 'G-VTOM'],
+  Mei: ['G-VDOT', 'G-VRIF'],
+  Oscar: ['G-VELJ', 'G-VPRD'],
+  Rey: ['G-VEII', 'G-VEVE', 'G-VLDY', 'G-VPIE', 'G-VTEA'],
+  Ruby: ['G-VSRB'],
+  'Toast of the Skies': ['G-VNEW'],
+  Zadie: ['G-VEYR', 'G-VJAM', 'G-VJAZ', 'G-VLUX', 'G-VPOP'],
+}).flatMap(([figure, registrations]) => registrations.map((registration) => [registration, figure])));
+
+export const noseArt = (registration) => NOSE_ART[registration?.toUpperCase()] ?? null;

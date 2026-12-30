@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFeed } from '../app/js/feed.js';
 import { Tracker } from '../app/js/flights.js';
+import { NAMES, NOSE_ART } from '../app/js/names.js';
 import { sampleAircraft, sampleRoute } from '../app/js/samples.js';
 import { createRouteLookup, fetchAircraft } from '../app/js/sources.js';
 import { LAX, LHR, overAmerica, reply } from './examples.js';
@@ -51,6 +52,11 @@ test('each aircraft is known by its name, and one that is not listed still shows
     lookupRoute: async () => null,
     loadAircraft: async () => [{ ...overAmerica, r: 'G-VPRD' }, { ...overAmerica, hex: 'x', flight: 'VIR3', r: 'G-NEWW' }],
   });
-  const names = Object.fromEntries((await update()).flights.map((f) => [f.registration, f.name]));
-  assert.deepEqual(names, { 'G-VPRD': 'Rain Bow', 'G-NEWW': null });
+  const known = Object.fromEntries((await update()).flights.map((f) => [f.registration, [f.name, f.noseArt]]));
+  assert.deepEqual(known, { 'G-VPRD': ['Rain Bow', 'Oscar'], 'G-NEWW': [null, null] });
+});
+
+test('nose art is only listed for aircraft in the fleet', () => {
+  assert.equal(Object.keys(NOSE_ART).length, 20);
+  assert.deepEqual(Object.keys(NOSE_ART).filter((registration) => !NAMES[registration]), []);
 });
