@@ -18,7 +18,16 @@ export function createRelay({ fetchImpl = fetch, now = Date.now, key } = {}) {
       // Without a key, the daily allowance is shared with everyone else on Cloudflare's addresses.
       if (key) headers['x-api-key'] = key;
       const res = await fetchImpl(SOURCE, { headers });
-      if (!res.ok) return { status: res.status, retryAfter: res.headers.get('retry-after'), body: '{"message":"Source unavailable"}' };
+      if (!res.ok) {
+        // Enough to tell a key that isn't set from an allowance that's used up. Never the key itself.
+        const why = {
+          message: 'Source unavailable',
+          keySent: Boolean(key),
+          limit: res.headers.get('x-ratelimit-limit'),
+          remaining: res.headers.get('x-ratelimit-remaining'),
+        };
+        return { status: res.status, retryAfter: res.headers.get('retry-after'), body: JSON.stringify(why) };
+      }
       const { ac } = await res.json();
       return { status: 200, body: JSON.stringify({ ac: ac.filter(wanted) }) };
     } catch {

@@ -50,3 +50,10 @@ test('a key is sent to the source only when one is set', async () => {
   await ask(createRelay({ fetchImpl, key: 'example-key' }));
   assert.deepEqual(sent, [undefined, 'example-key']);
 });
+
+test('a refusal says whether a key was sent and what limit applied, but not the key', async () => {
+  const relay = createRelay({ key: 'example-key', fetchImpl: reply(429, {}, { 'x-ratelimit-limit': '1000', 'x-ratelimit-remaining': '0' }) });
+  const body = await (await ask(relay)).text();
+  assert.deepEqual(JSON.parse(body), { message: 'Source unavailable', keySent: true, limit: '1000', remaining: '0' });
+  assert.ok(!body.includes('example-key'));
+});
