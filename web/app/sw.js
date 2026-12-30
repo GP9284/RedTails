@@ -1,7 +1,7 @@
 // Lets the app open without a connection. The newest version is used whenever there is one.
 const CACHE = 'redtails';
 const FILES = [
-  './', 'style.css', 'manifest.webmanifest', 'favicon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  './', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/Anton.woff', 'fonts/DMSans.woff',
   ...['app', 'config', 'feed', 'flights', 'geo', 'map', 'names', 'photos', 'samples', 'sources', 'ui'].map((name) => `js/${name}.js`),
 ];
