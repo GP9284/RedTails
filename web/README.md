@@ -1,9 +1,9 @@
 # RedTails web app
 
-Virgin Atlantic flights on a map and in a list, with each one's route, how far it has got
+Virgin Atlantic flights on a map and in a list, each headed by the aircraft's name, with its route, how far it has got
 and roughly how long is left. Choose a flight for a photo of the aircraft, when it took off,
-when it's due to land and how long the flight is. You can search by flight, city, airport or
-registration.
+when it's due to land and how long the flight is. You can search by plane name, flight, city,
+airport or registration.
 
 ## Put it on your iPhone or iPad
 
@@ -58,6 +58,7 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/sources.js` and `app/js/feed.js`: fetching positions and routes, and putting them together
 - `app/js/app.js` and `app/js/map.js`: the list and the map
 - `app/js/photos.js`: finding a photo of an aircraft
+- `app/js/names.js`: each aircraft's name. Add new ones here as they join the fleet
 - `app/js/samples.js`: the made-up flights
 - `app/sw.js`: lets the app open offline. New files need adding to its list
 - `relay/`: the relay for live positions

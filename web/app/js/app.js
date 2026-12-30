@@ -63,6 +63,7 @@ const photos = new Map();
 function photoFor(f) {
   const reg = f.registration;
   if (!reg) return null;
+  const plane = f.name ?? reg;
   const known = photos.get(reg);
   if (known) return known;
 
@@ -75,12 +76,12 @@ function photoFor(f) {
   };
 
   findPhoto(reg).then((photo) => {
-    if (!photo) return say(`No photo of ${reg} yet.`);
+    if (!photo) return say(`No photo of ${plane} yet.`);
     const image = h('img', {
       src: photo.src,
       width: photo.width,
       height: photo.height,
-      alt: `${reg}, a Virgin Atlantic ${f.aircraft ?? 'aircraft'}`,
+      alt: `${plane}, a Virgin Atlantic ${f.aircraft ?? 'aircraft'} (${reg})`,
       onerror: failed,
     });
     const licence = photo.licenceUrl ? link(photo.licenceUrl, photo.licence) : photo.licence;
@@ -122,6 +123,7 @@ function routeBar(f) {
 
 function details(f) {
   const rows = [
+    ['Flight', f.flightNumber],
     ['Aircraft', f.aircraft],
     ['Registration', f.registration],
     ['Callsign', f.callsign],
@@ -143,7 +145,10 @@ function row(f) {
     'aria-pressed': String(chosen),
     onclick: () => select(chosen ? null : f.callsign),
   },
-  h('span', { class: 'number' }, title(f)),
+  // The plane's name leads, with the flight number beside it.
+  h('span', { class: 'heading' },
+    h('span', { class: 'name' }, f.name ?? title(f)),
+    f.name && h('span', { class: 'flight-no' }, title(f))),
   h('span', { class: 'status' }, f.status),
   routeBar(f),
   note && h('span', { class: 'note' }, note)),
@@ -152,8 +157,8 @@ function row(f) {
 
 function matches(f, query) {
   const q = query.trim().toLowerCase().replace(/^(vs|vir)\s*0*(?=\d)/, '$1');
-  return [f.flightNumber, f.callsign, f.registration, f.route?.origin.code, f.route?.origin.city,
-    f.route?.destination.code, f.route?.destination.city]
+  return [f.name, f.name?.replaceAll(' ', ''), f.flightNumber, f.callsign, f.registration,
+    f.route?.origin.code, f.route?.origin.city, f.route?.destination.code, f.route?.destination.city]
     .some((value) => value?.toLowerCase().includes(q));
 }
 

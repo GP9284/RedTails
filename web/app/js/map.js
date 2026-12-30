@@ -36,12 +36,18 @@ export function createMap(node, onSelect) {
       const chosen = f.callsign === selected;
       let marker = markers.get(f.callsign);
       if (!marker) {
-        marker = L.marker([f.lat, f.lon], { icon: icon(f, chosen), title: f.flightNumber ?? f.callsign })
+        marker = L.marker([f.lat, f.lon], { icon: icon(f, chosen) })
           .on('click', () => onSelect(f.callsign))
           .addTo(map);
         markers.set(f.callsign, marker);
       }
+      const number = f.flightNumber ?? f.callsign;
       marker.setLatLng([f.lat, f.lon]).setIcon(icon(f, chosen)).setZIndexOffset(chosen ? 1000 : 0);
+      // Set on the element: Leaflet keeps it between icons and only reads a title when making one.
+      const element = marker.getElement();
+      if (element) element.title = f.name ? `${f.name}, ${number}` : number;
+      marker.unbindTooltip();
+      if (chosen && f.name) marker.bindTooltip(h('span', {}, f.name), { permanent: true, direction: 'top', offset: [0, -18] });
     }
     for (const [callsign, marker] of markers) {
       if (!current.has(callsign)) {

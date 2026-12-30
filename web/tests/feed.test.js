@@ -44,3 +44,13 @@ test('outside responses are read and checked', async () => {
   const unknown = createRouteLookup({ fetchImpl: reply(404, { response: 'unknown callsign' }) });
   assert.equal(await unknown('VIR999'), null);
 });
+
+test('each aircraft is known by its name, and one that is not listed still shows', async () => {
+  const update = createFeed({
+    tracker: new Tracker(),
+    lookupRoute: async () => null,
+    loadAircraft: async () => [{ ...overAmerica, r: 'G-VPRD' }, { ...overAmerica, hex: 'x', flight: 'VIR3', r: 'G-NEWW' }],
+  });
+  const names = Object.fromEntries((await update()).flights.map((f) => [f.registration, f.name]));
+  assert.deepEqual(names, { 'G-VPRD': 'Rain Bow', 'G-NEWW': null });
+});

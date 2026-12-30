@@ -1,5 +1,6 @@
 // Turns one round of positions into the list the screen shows.
 import { AIRCRAFT_TYPES, sortFlights, statusOf, withRoute } from './flights.js';
+import { planeName } from './names.js';
 
 export function createFeed({ loadAircraft, lookupRoute, tracker, now = Date.now }) {
   let last = { updatedAt: null, flights: [], error: null, retryAfterSeconds: 0 };
@@ -13,7 +14,12 @@ export function createFeed({ loadAircraft, lookupRoute, tracker, now = Date.now 
           const route = await lookupRoute(record.callsign);
           tracker.setRoute(record.callsign, route);
           const flight = withRoute(record, route);
-          return { ...flight, status: statusOf(flight), aircraft: AIRCRAFT_TYPES[flight.type] ?? flight.type };
+          return {
+            ...flight,
+            name: planeName(flight.registration),
+            status: statusOf(flight),
+            aircraft: AIRCRAFT_TYPES[flight.type] ?? flight.type,
+          };
         }),
       );
       last = { updatedAt: time, flights: sortFlights(flights), error: null, retryAfterSeconds: 0 };
