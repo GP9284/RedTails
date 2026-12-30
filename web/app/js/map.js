@@ -5,7 +5,8 @@ import { h, planeIcon } from './ui.js';
 const RED = '#d5102f';
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
-const tiles = () => `https://{s}.basemaps.cartocdn.com/${dark.matches ? 'dark' : 'light'}_all/{z}/{x}/{y}{r}.png`;
+// OpenStreetMap's own tiles need no key. style.css mutes them, and darkens them in dark mode.
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /** Returns null if Leaflet could not be loaded. */
 export function createMap(node, onSelect) {
@@ -14,10 +15,9 @@ export function createMap(node, onSelect) {
 
   const map = L.map(node, { zoomControl: false, minZoom: 2, worldCopyJump: true }).setView([45, -35], 3);
   L.control.zoom({ position: 'topright' }).addTo(map);
-  const base = L.tileLayer(tiles(), {
-    subdomains: 'abcd',
+  L.tileLayer(TILES, {
     maxZoom: 12,
-    attribution: '© OpenStreetMap contributors © CARTO',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const markers = new Map();
@@ -77,6 +77,5 @@ export function createMap(node, onSelect) {
     }
   }
 
-  dark.addEventListener('change', () => base.setUrl(tiles()));
   return { draw, frame };
 }

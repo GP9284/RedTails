@@ -56,7 +56,8 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 
 - adsb.lol data is [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - Route data has its own [conditions](https://adsbdb.com) on copying and publishing.
-- Map tiles are from CARTO, built on OpenStreetMap data. Check CARTO's terms for your use.
+- Map tiles are OpenStreetMap's own: free for light use, with no guarantee, and not to be saved
+  for offline use. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 - The map library, [Leaflet](https://leafletjs.com), is loaded from unpkg, so the map needs a connection.
 - "Virgin" and "Virgin Atlantic" are trademarks. RedTails has its own name and icon; keep the
   unofficial notice and don't add their logo.
