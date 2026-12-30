@@ -2,6 +2,7 @@
 import { RELAY_URL } from './config.js';
 import { createFeed } from './feed.js';
 import { Tracker } from './flights.js';
+import { createLogbook } from './logbook.js';
 import { createMap } from './map.js';
 import { NOSE_ART_PAGE } from './names.js';
 import { findPhotos } from './photos.js';
@@ -32,6 +33,8 @@ const update = createFeed({
 let data = { updatedAt: null, flights: [], error: null, retryAfterSeconds: 0 };
 let selected = location.hash.slice(1).toUpperCase() || null;
 let framed = false;
+const logbook = createLogbook(() => localStorage);
+let unsaved = false; // the last tick couldn't be saved
 const map = createMap($('map'), (callsign) => select(callsign));
 
 const title = (f) => f.flightNumber ?? f.callsign;
@@ -160,6 +163,25 @@ function routeBar(f) {
     h('span', { class: 'city to' }, destination.city));
 }
 
+/** "I've flown on this plane": it follows the aircraft, whichever flight it's on. */
+function flownTick(f) {
+  const reg = f.registration;
+  if (!reg) return null;
+  const box = h('input', {
+    type: 'checkbox',
+    'data-tick': reg,
+    checked: logbook.has(reg),
+    onchange: () => {
+      unsaved = !logbook.set(reg, box.checked);
+      renderList();
+    },
+  });
+  return [
+    h('label', { class: 'tick' }, box, 'I’ve flown on this plane'),
+    unsaved && h('p', { class: 'times-note' }, 'Your browser isn’t letting this save, so it will be forgotten when you close the app.'),
+  ];
+}
+
 function details(f) {
   const rows = [
     ['Flight', f.flightNumber],
@@ -187,11 +209,12 @@ function row(f) {
   // The plane's name leads, with the flight number beside it.
   h('span', { class: 'heading' },
     h('span', { class: 'name' }, f.name ?? title(f)),
-    f.name && h('span', { class: 'flight-no' }, title(f))),
+    f.name && h('span', { class: 'flight-no' }, title(f)),
+    logbook.has(f.registration) && h('span', { class: 'been' }, '✓ Flown')),
   h('span', { class: 'status' }, f.status),
   routeBar(f),
   note && h('span', { class: 'note' }, note)),
-  chosen && h('div', { class: 'more' }, photoFor(f), noseArtLine(f), times(f), details(f)));
+  chosen && h('div', { class: 'more' }, flownTick(f), photoFor(f), noseArtLine(f), times(f), details(f)));
 }
 
 function matches(f, query) {
@@ -208,10 +231,12 @@ function renderList() {
   const visible = data.flights.filter((f) => matches(f, query));
   const active = document.activeElement;
   const focused = active?.dataset?.callsign;
+  const ticking = active?.dataset?.tick;
   $('flights').replaceChildren(...visible.map(row));
   // Moving an element sends its scrolling back to the start.
   for (const strip of $('flights').querySelectorAll('.strip')) strip.scrollLeft = Number(strip.dataset.at ?? 0);
   if (focused) rowFor(focused)?.focus({ preventScroll: true });
+  else if (ticking) $('flights').querySelector(`[data-tick="${CSS.escape(ticking)}"]`)?.focus({ preventScroll: true });
   else if (active?.isConnected) active.focus({ preventScroll: true }); // a photo credit that was moved
 
   const empty = $('empty');

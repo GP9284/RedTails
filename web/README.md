@@ -4,6 +4,7 @@ Virgin Atlantic flights on a map and in a list, each headed by the aircraft's na
 and roughly how long is left. Choose a flight for photos of the aircraft to swipe through, when it took off,
 when it's due to land and how long the flight is. You can search by plane name, flight, city,
 airport or registration.
+Tick **I’ve flown on this plane** to mark an aircraft. Ticks are saved on your device only.
 
 ## Put it on your iPhone or iPad
 
