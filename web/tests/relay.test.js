@@ -42,3 +42,11 @@ test('a refusal from the source is passed on, and not repeated until it says', a
   await ask(relay);
   assert.equal(calls, 1);
 });
+
+test('a key is sent to the source only when one is set', async () => {
+  const sent = [];
+  const fetchImpl = (url, options) => (sent.push(options.headers['x-api-key']), reply(200, { ac: [] })());
+  await ask(createRelay({ fetchImpl }));
+  await ask(createRelay({ fetchImpl, key: 'example-key' }));
+  assert.deepEqual(sent, [undefined, 'example-key']);
+});

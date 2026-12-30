@@ -8,13 +8,16 @@ const KEEP_MS = 60_000;
 /** Virgin Atlantic by callsign, or by registration for when the callsign is missing. */
 const wanted = (ac) => /^VIR/i.test(ac.flight?.trim() ?? '') || /^G-V/.test(ac.r ?? '');
 
-export function createRelay({ fetchImpl = fetch, now = Date.now } = {}) {
+export function createRelay({ fetchImpl = fetch, now = Date.now, key } = {}) {
   // Only the finished answer is kept: a Worker can't share a request still in progress.
   let saved = null;
 
   async function ask() {
     try {
-      const res = await fetchImpl(SOURCE, { headers: { 'user-agent': 'RedTails (+https://github.com/GP9284/RedTails)' } });
+      const headers = { 'user-agent': 'RedTails (+https://github.com/GP9284/RedTails)' };
+      // Without a key, the daily allowance is shared with everyone else on Cloudflare's addresses.
+      if (key) headers['x-api-key'] = key;
+      const res = await fetchImpl(SOURCE, { headers });
       if (!res.ok) return { status: res.status, retryAfter: res.headers.get('retry-after'), body: '{"message":"Source unavailable"}' };
       const { ac } = await res.json();
       return { status: 200, body: JSON.stringify({ ac: ac.filter(wanted) }) };
@@ -42,5 +45,8 @@ export function createRelay({ fetchImpl = fetch, now = Date.now } = {}) {
   };
 }
 
-const relay = createRelay();
-export default { fetch: (request) => relay(request) };
+let relay;
+export default {
+  // The key is a secret set on the Worker in Cloudflare. It is never written in this file.
+  fetch: (request, env) => (relay ??= createRelay({ key: env?.ADSB_LOL_KEY }))(request),
+};

@@ -20,6 +20,10 @@ relay has to sit in between. [`relay/worker.js`](relay/worker.js) is one for Clo
 2. Create a Worker, replace its code with `relay/worker.js` and deploy it.
 3. Put the Worker's address in [`app/js/config.js`](app/js/config.js) and merge to `main`.
 
+4. Give the relay a free [adsb.lol key](https://www.adsb.lol/docs/open-data/free-adsb-api): in the
+   Worker's **Settings → Variables and Secrets**, add a **Secret** named `ADSB_LOL_KEY`. Don't put
+   the key in this repository. Without one, adsb.lol often refuses the relay.
+
 If the app is published somewhere other than `gp9284.github.io`, add that address to `ALLOWED` in the relay.
 
 ## Run it on a computer
@@ -33,9 +37,8 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
   mid-ocean and remote areas. They stay listed as "Out of range" with their last position,
   if the app had seen them.
 - **Daily allowance.** adsb.lol allows 500 requests a day without a key, counted by network
-  address. The relay asks at most about once a minute in each Cloudflare location it runs
-  in. Cloudflare's addresses are shared with other people's Workers, so the service may
-  refuse it more often than that suggests. It may also require a key in future.
+  address, and Cloudflare's addresses are shared with other people's Workers. A free key raises
+  the limit. The relay asks at most about once a minute in each Cloudflare location it runs in.
 - **Routes** are looked up by callsign on [adsbdb.com](https://adsbdb.com) and can be wrong or
   missing. A route that contradicts the aircraft's position or heading is hidden.
 - **Lines and times** are great-circle estimates, not the filed flight path or a scheduled arrival.
