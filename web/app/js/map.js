@@ -3,6 +3,7 @@ import { greatCircle } from './geo.js';
 import { h, planeIcon } from './ui.js';
 
 const RED = '#d5102f';
+const CLOSE_UP = 7; // the zoom for one plane: a few hundred miles around it
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 // OpenStreetMap's own tiles need no key. style.css mutes them, and darkens them in dark mode.
@@ -21,12 +22,16 @@ export function createMap(node, onSelect) {
   }).addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const markers = new Map();
+  // The plane the map is keeping in the middle, until the map is dragged somewhere else.
+  let followed = null;
+  let place = '';
+  map.on('dragstart', () => { followed = null; });
 
   const icon = (f, selected) => L.divIcon({
     className: ['plane-marker', f.outOfRange && 'lost', selected && 'selected'].filter(Boolean).join(' '),
     html: planeIcon(f.track ?? 0),
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
+    iconSize: [40, 40],
+    iconAnchor: [20, 20],
   });
 
   function draw(flights, selected) {
@@ -47,7 +52,7 @@ export function createMap(node, onSelect) {
       const element = marker.getElement();
       if (element) element.title = f.name ? `${f.name}, ${number}` : number;
       marker.unbindTooltip();
-      if (chosen && f.name) marker.bindTooltip(h('span', {}, f.name), { permanent: true, direction: 'top', offset: [0, -18] });
+      if (chosen && f.name) marker.bindTooltip(h('span', {}, f.name), { permanent: true, direction: 'top', offset: [0, -24] });
     }
     for (const [callsign, marker] of markers) {
       if (!current.has(callsign)) {
@@ -58,6 +63,10 @@ export function createMap(node, onSelect) {
 
     routeLayer.clearLayers();
     const f = flights.find((x) => x.callsign === selected);
+    if (f && f.callsign === followed && place !== `${f.lat},${f.lon}`) {
+      place = `${f.lat},${f.lon}`;
+      map.panTo([f.lat, f.lon], { animate: !stillness.matches });
+    }
     if (!f?.route) return;
     const { origin, destination } = f.route;
     const ahead = dark.matches ? '#d9c2ee' : '#3a1151';
@@ -70,16 +79,19 @@ export function createMap(node, onSelect) {
     }
   }
 
-  /** Moves the map to show the chosen route, or every flight. */
+  /** Moves the map in close to the chosen plane, or out to show every flight. */
   function frame(flights, selected) {
     const f = flights.find((x) => x.callsign === selected);
-    const options = { padding: [40, 40], maxZoom: 6, animate: !stillness.matches };
-    if (f?.route) {
-      map.fitBounds([...greatCircle(f.route.origin, f), ...greatCircle(f, f.route.destination)], options);
-    } else if (f) {
-      map.setView([f.lat, f.lon], 5, { animate: !stillness.matches });
+    const animate = !stillness.matches;
+    followed = f?.callsign ?? null;
+    if (f) {
+      place = `${f.lat},${f.lon}`;
+      // Never zooms back out if you are already closer than this.
+      const zoom = Math.max(CLOSE_UP, map.getZoom());
+      if (animate) map.flyTo([f.lat, f.lon], zoom, { duration: 1 });
+      else map.setView([f.lat, f.lon], zoom, { animate });
     } else if (flights.length) {
-      map.fitBounds(flights.map((x) => [x.lat, x.lon]), options);
+      map.fitBounds(flights.map((x) => [x.lat, x.lon]), { padding: [40, 40], maxZoom: 6, animate });
     }
   }
 
