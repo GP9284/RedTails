@@ -75,4 +75,5 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - "Virgin" and "Virgin Atlantic" are trademarks. RedTails has its own name and icon; keep the
   unofficial notice and don't add their logo.
 
-Anton and DM Sans are used under the SIL Open Font License, in `app/fonts`.
+The type is Montserrat, used under the SIL Open Font License, in `app/fonts`. It stands in for
+Gotham, the font on Virgin Atlantic's site, which needs a paid licence.

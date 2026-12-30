@@ -2,7 +2,7 @@
 const CACHE = 'redtails';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/Anton.woff', 'fonts/DMSans.woff',
+  'fonts/Montserrat.woff',
   ...['app', 'config', 'feed', 'flights', 'geo', 'map', 'names', 'photos', 'samples', 'sources', 'ui'].map((name) => `js/${name}.js`),
 ];
 
