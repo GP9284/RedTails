@@ -1,10 +1,10 @@
 // The logbook tab: your flights, the totals, and saving a backup.
 import { AIRPORTS, airportByCode } from './airports.js';
+import { isoDay } from './format.js';
 import { milesOf, totals } from './journal.js';
 import { FLEET } from './names.js';
 import { h } from './ui.js';
 
-const today = () => new Date().toLocaleDateString('en-CA'); // year-month-day, where you are
 const day = (date) => (date ? new Date(`${date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
 
 /** `onAdded` is told about each flight added by hand, `backup` and `restore` handle the file. */
@@ -18,7 +18,7 @@ export function createLogbookView({ journal, nameOf, onAdded, onChanged, backup,
   $('log-plane').append(...Object.entries(FLEET).map(([type, planes]) => h('optgroup', { label: type },
     Object.entries(planes).sort(([, a], [, b]) => a.localeCompare(b, 'en-GB'))
       .map(([registration, name]) => h('option', { value: registration }, name)))));
-  $('log-date').value = today();
+  $('log-date').value = isoDay();
   $('log-from').value = 'LHR';
 
   function row(e) {
@@ -60,7 +60,8 @@ export function createLogbookView({ journal, nameOf, onAdded, onChanged, backup,
       registration,
       flight: $('log-flight').value.trim(),
     };
-    if (!made.from || !made.to) return say('Choose where you flew from and to.');
+    if (!made.from) return say('Choose where you flew from.');
+    if (!made.to) return say('Choose where you flew to.');
     if (made.from.code === made.to.code) return say('Choose two different airports.');
     const { added, saved } = journal.add(made);
     if (!added) return say('That flight is already in your logbook.');

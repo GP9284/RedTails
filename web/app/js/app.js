@@ -8,7 +8,7 @@ import { flightOf, nearest, parseFlight } from './extras.js';
 import { createFeed } from './feed.js';
 import { airportsAt, sift } from './filters.js';
 import { AIRCRAFT_TYPES, Tracker } from './flights.js';
-import { ago, clock, duration, toFive } from './format.js';
+import { ago, clock, duration, isoDay, toFive } from './format.js';
 import { createJournal } from './journal.js';
 import { createLogbookView } from './logbookview.js';
 import { createMap } from './map.js';
@@ -315,7 +315,7 @@ function tickBox(ticks, key, registration, label) {
 /** Puts this flight in the logbook, dated today. */
 function logFlight(f) {
   const { added, saved } = journal.add({
-    date: new Date(f.tookOffAt ?? f.takeoffAt ?? Date.now()).toLocaleDateString('en-CA'),
+    date: isoDay(f.tookOffAt ?? f.takeoffAt ?? Date.now()),
     from: f.route.origin,
     to: f.route.destination,
     registration: f.registration,

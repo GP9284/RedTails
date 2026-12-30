@@ -225,17 +225,28 @@ li { border-bottom: 1px solid var(--rule); }
 .totals { display: grid; grid-template-columns: repeat(4, 1fr); padding: 14px 8px; text-align: center; border-bottom: 1px solid var(--rule); }
 .totals span { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
 .totals strong { font-size: 20px; color: var(--strong); }
-.log-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 0 16px 8px; }
-.log-form h2, .backup h2 { grid-column: 1 / -1; margin: 14px 0 0; font-size: 15px; color: var(--strong); }
+/* One box to a row, all the same size, so nothing is squeezed or cut off on a phone. */
+.log-form { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 8px; }
+.log-form h2, .backup h2 { margin: 14px 0 0; font-size: 15px; color: var(--strong); }
 .log-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); }
-.log-form .wide, .log-form .primary { grid-column: 1 / -1; }
-.log-form select, .log-form input { width: 100%; min-width: 0; min-height: 40px; padding: 0 8px; font: inherit; font-size: 16px; color: var(--ink); background: var(--background); border: 1px solid var(--rule); border-radius: 8px; }
+/* Drawn by the app, as phones each draw these their own way. */
+.log-form select, .log-form input { width: 100%; min-width: 0; height: 44px; margin: 0; padding: 0 12px; font: inherit; font-size: 16px; color: var(--ink); background-color: var(--background); border: 1px solid var(--rule); border-radius: 8px; -webkit-appearance: none; appearance: none; }
+.log-form select {
+  padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 18px center, right 12px center; background-size: 6px 6px; background-repeat: no-repeat;
+}
+.log-form input[type='date'] { display: flex; align-items: center; }
+.log-form input[type='date']::-webkit-date-and-time-value { margin: 0; text-align: left; }
+.log-message { font-size: 14px; font-weight: 600; color: var(--strong); }
 .log-form .primary { min-height: 44px; font: 600 14px var(--font); border-radius: 999px; border: 0; cursor: pointer; }
 .trip { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
 .backup { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 0 16px 20px; border-top: 1px solid var(--rule); }
 .backup .hint { padding: 0; }
-.file { font-size: 13px; color: var(--muted); }
-.file input { display: block; max-width: 100%; margin-top: 6px; font: inherit; }
+/* A button, with the browser's own file box laid over it unseen. */
+.file { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--strong); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
+.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
 
 /* The map fills this by stretching, however Leaflet chooses to position it. */
 .map-wrap { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0; }

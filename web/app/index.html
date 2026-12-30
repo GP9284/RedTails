@@ -102,16 +102,16 @@
     <section class="panel" id="logbook" aria-label="Logbook" hidden>
       <div class="scroller">
         <div id="totals" class="totals"></div>
-        <form id="log-form" class="log-form">
+        <form id="log-form" class="log-form" novalidate>
           <h2>Add a flight</h2>
-          <label>From <select id="log-from" required><option value="">Choose</option></select></label>
-          <label>To <select id="log-to" required><option value="">Choose</option></select></label>
+          <label>From <select id="log-from"><option value="">Choose</option></select></label>
+          <label>To <select id="log-to"><option value="">Choose</option></select></label>
           <label>Date <input id="log-date" type="date"></label>
           <label>Flight number <input id="log-flight" type="text" placeholder="Optional" autocomplete="off" autocapitalize="characters" maxlength="10"></label>
-          <label class="wide">Plane <select id="log-plane"><option value="">Not sure</option></select></label>
+          <label>Plane <select id="log-plane"><option value="">Not sure</option></select></label>
           <button type="submit" class="primary">Add to logbook</button>
         </form>
-        <p id="log-message" class="hint" role="status"></p>
+        <p id="log-message" class="hint log-message" role="status"></p>
         <ul id="trips"></ul>
         <p id="no-trips" class="empty">No flights yet. Add the first one above.</p>
         <div class="backup">
