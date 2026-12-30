@@ -4,7 +4,7 @@ import { createFeed } from './feed.js';
 import { Tracker } from './flights.js';
 import { createMap } from './map.js';
 import { NOSE_ART_PAGE } from './names.js';
-import { findPhoto } from './photos.js';
+import { findPhotos } from './photos.js';
 import { sampleAircraft, sampleRoute } from './samples.js';
 import { createRouteLookup, fetchAircraft } from './sources.js';
 import { h, planeIcon } from './ui.js';
@@ -58,7 +58,54 @@ function clock(time) {
 const pair = ([key, value]) => h('span', { class: 'pair' }, h('span', { class: 'key' }, key), h('span', { class: 'value' }, value));
 const link = (href, ...children) => h('a', { href, target: '_blank', rel: 'noopener' }, ...children);
 
-// Kept between redraws, so a refresh doesn't fetch or flash the picture again.
+const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** One picture with its credit, which the licence requires. */
+function slide(photo, plane, f) {
+  const figure = h('figure', { class: 'slide' });
+  const image = h('img', {
+    src: photo.src,
+    width: photo.width,
+    height: photo.height,
+    loading: 'lazy',
+    alt: `${photo.closeUp ? 'The nose of ' : ''}${plane}, a Virgin Atlantic ${f.aircraft ?? 'aircraft'} (${f.registration})`,
+    onerror: () => figure.replaceChildren(h('p', { class: 'photo-note' }, 'This photo couldn’t load.')),
+  });
+  const licence = photo.licenceUrl ? link(photo.licenceUrl, photo.licence) : photo.licence;
+  figure.append(
+    link(photo.page, image),
+    h('figcaption', {}, photo.closeUp ? 'Nose close-up: ' : 'Photo: ', link(photo.page, photo.artist),
+      photo.licence && ', ', photo.licence && licence),
+  );
+  return figure;
+}
+
+/** The pictures side by side, to swipe through, with buttons for a mouse or keyboard. */
+function swipeable(found, plane, f) {
+  const slides = found.map((photo) => slide(photo, plane, f));
+  if (slides.length === 1) return slides;
+  const count = h('span', { 'aria-live': 'polite' });
+  const show = (at) => { count.textContent = `${at + 1} of ${slides.length}, swipe for more`; };
+  const strip = h('div', {
+    class: 'strip',
+    role: 'group',
+    'aria-label': `Photos of ${plane}`,
+    onscroll: () => {
+      if (!strip.clientWidth) return;
+      strip.dataset.at = strip.scrollLeft; // a redraw puts it back here
+      show(Math.round(strip.scrollLeft / strip.clientWidth));
+    },
+  }, slides);
+  const button = (by, label, mark) => h('button', {
+    type: 'button',
+    'aria-label': label,
+    onclick: () => strip.scrollBy({ left: by * strip.clientWidth, behavior: stillness.matches ? 'auto' : 'smooth' }),
+  }, mark);
+  show(0);
+  return [strip, h('div', { class: 'swipe' }, button(-1, 'Previous photo', '‹'), count, button(1, 'Next photo', '›'))];
+}
+
+// Kept between redraws, so a refresh doesn't fetch or flash the pictures again.
 const photos = new Map();
 
 function photoFor(f) {
@@ -68,30 +115,18 @@ function photoFor(f) {
   const known = photos.get(reg);
   if (known) return known;
 
-  const figure = h('figure', { class: 'photo' }, h('p', { class: 'photo-note photo-wait' }, 'Looking for a photo…'));
-  photos.set(reg, figure);
-  const say = (text) => figure.replaceChildren(h('p', { class: 'photo-note' }, text));
-  const failed = () => {
+  const holder = h('div', { class: 'photo' }, h('p', { class: 'photo-note photo-wait' }, 'Looking for a photo…'));
+  photos.set(reg, holder);
+  const say = (text) => holder.replaceChildren(h('p', { class: 'photo-note' }, text));
+
+  findPhotos(reg).then((found) => {
+    if (!found.length) return say(`No photo of ${plane} yet.`);
+    holder.replaceChildren(...swipeable(found, plane, f));
+  }, () => {
     say('The photo couldn’t load.');
     setTimeout(() => photos.delete(reg), 60_000); // then try again
-  };
-
-  findPhoto(reg).then((photo) => {
-    if (!photo) return say(`No photo of ${plane} yet.`);
-    const image = h('img', {
-      src: photo.src,
-      width: photo.width,
-      height: photo.height,
-      alt: `${plane}, a Virgin Atlantic ${f.aircraft ?? 'aircraft'} (${reg})`,
-      onerror: failed,
-    });
-    const licence = photo.licenceUrl ? link(photo.licenceUrl, photo.licence) : photo.licence;
-    figure.replaceChildren(
-      link(photo.page, image),
-      h('figcaption', {}, 'Photo: ', link(photo.page, photo.artist), photo.licence && ', ', photo.licence && licence),
-    );
-  }, failed);
-  return figure;
+  });
+  return holder;
 }
 
 const noseArtLine = (f) => f.noseArt && h('p', { class: 'nose-art' },
@@ -174,6 +209,8 @@ function renderList() {
   const active = document.activeElement;
   const focused = active?.dataset?.callsign;
   $('flights').replaceChildren(...visible.map(row));
+  // Moving an element sends its scrolling back to the start.
+  for (const strip of $('flights').querySelectorAll('.strip')) strip.scrollLeft = Number(strip.dataset.at ?? 0);
   if (focused) rowFor(focused)?.focus({ preventScroll: true });
   else if (active?.isConnected) active.focus({ preventScroll: true }); // a photo credit that was moved
 

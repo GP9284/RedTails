@@ -1,7 +1,7 @@
 # RedTails web app
 
 Virgin Atlantic flights on a map and in a list, each headed by the aircraft's name, with its route, how far it has got
-and roughly how long is left. Choose a flight for a photo of the aircraft, when it took off,
+and roughly how long is left. Choose a flight for photos of the aircraft to swipe through, when it took off,
 when it's due to land and how long the flight is. You can search by plane name, flight, city,
 airport or registration.
 

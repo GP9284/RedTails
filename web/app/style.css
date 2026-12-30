@@ -127,7 +127,12 @@ li { border-bottom: 1px solid var(--rule); }
 .city.to { grid-column: 3; grid-row: 2; text-align: right; }
 
 .more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 4px 16px 16px 12px; border-left: 4px solid var(--red); background: var(--raised); }
-.photo { margin: 0; }
+.photo { min-width: 0; }
+.strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.strip::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; min-width: 0; margin: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.swipe { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.swipe button { width: 40px; height: 32px; font: inherit; font-size: 18px; line-height: 1; color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; cursor: pointer; }
 .photo a { display: block; }
 .photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; border-radius: 6px; background: var(--background); }
 .photo figcaption { margin-top: 4px; font-size: 12px; color: var(--muted); }
