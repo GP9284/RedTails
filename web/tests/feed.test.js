@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createFeed } from '../app/js/feed.js';
+import { Tracker } from '../app/js/flights.js';
+import { sampleAircraft, sampleRoute } from '../app/js/samples.js';
+import { createRouteLookup, fetchAircraft } from '../app/js/sources.js';
+import { LAX, LHR, overAmerica, reply } from './examples.js';
+
+test('a failed update keeps the last list and passes on how long to wait', async () => {
+  let fail = false;
+  const update = createFeed({
+    tracker: new Tracker(),
+    lookupRoute: async () => null,
+    loadAircraft: async () => {
+      if (fail) throw Object.assign(new Error('429'), { retryAfterSeconds: 600 });
+      return [overAmerica];
+    },
+  });
+  assert.equal((await update()).flights.length, 1);
+  fail = true;
+  const after = await update();
+  assert.equal(after.flights.length, 1);
+  assert.equal(after.retryAfterSeconds, 600);
+  assert.match(after.error, /not responding/);
+});
+
+test('every sample flight has a route that fits where it is', async () => {
+  const update = createFeed({ tracker: new Tracker(), loadAircraft: sampleAircraft, lookupRoute: sampleRoute });
+  const { flights } = await update();
+  assert.equal(flights.length, 7);
+  assert.deepEqual(flights.filter((f) => !f.route), []);
+});
+
+test('outside responses are read and checked', async () => {
+  assert.equal((await fetchAircraft('https://x.test', reply(200, { ac: [overAmerica] }))).length, 1);
+  await assert.rejects(fetchAircraft('https://x.test', reply(200, { message: 'no' })), /unexpected/);
+  await assert.rejects(fetchAircraft('https://x.test', reply(429, {})), /429/);
+
+  const airport = (a) => ({ iata_code: a.code, municipality: a.city, latitude: a.lat, longitude: a.lon });
+  const found = createRouteLookup({
+    fetchImpl: reply(200, { response: { flightroute: { origin: airport(LAX), destination: airport(LHR) } } }),
+  });
+  assert.deepEqual(await found('VIR24M'), { origin: LAX, destination: LHR });
+  const unknown = createRouteLookup({ fetchImpl: reply(404, { response: 'unknown callsign' }) });
+  assert.equal(await unknown('VIR999'), null);
+});

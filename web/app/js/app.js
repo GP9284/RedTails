@@ -1,0 +1,174 @@
+// The screen: the list, the map and keeping them up to date.
+import { RELAY_URL } from './config.js';
+import { createFeed } from './feed.js';
+import { Tracker } from './flights.js';
+import { createMap } from './map.js';
+import { sampleAircraft, sampleRoute } from './samples.js';
+import { createRouteLookup, fetchAircraft } from './sources.js';
+import { h, planeIcon } from './ui.js';
+
+const $ = (id) => document.getElementById(id);
+const sample = !RELAY_URL;
+// Named, as every app on the same GitHub Pages address shares this storage.
+const SAVED = 'redtails.seen';
+
+function remembered() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVED)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const tracker = new Tracker(sample ? [] : remembered());
+const update = createFeed({
+  tracker,
+  loadAircraft: sample ? sampleAircraft : () => fetchAircraft(RELAY_URL),
+  lookupRoute: sample ? sampleRoute : createRouteLookup(),
+});
+
+let data = { updatedAt: null, flights: [], error: null, retryAfterSeconds: 0 };
+let selected = location.hash.slice(1).toUpperCase() || null;
+let framed = false;
+const map = createMap($('map'), (callsign) => select(callsign));
+
+const title = (f) => f.flightNumber ?? f.callsign;
+
+function duration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`].filter(Boolean).join(' ');
+}
+
+const ago = (time) => `${duration(Math.max(1, Math.round((Date.now() - time) / 60_000)))} ago`;
+
+function routeBar(f) {
+  if (!f.route) return h('span', { class: 'no-route' }, 'Route not known');
+  const { origin, destination } = f.route;
+  const line = h('span', { class: 'line' }, h('span', { class: 'flown' }), h('span', { class: 'mini-plane' }, planeIcon(90)));
+  line.style.setProperty('--progress', f.progress.toFixed(3));
+  return h('span', { class: 'route' },
+    h('span', { class: 'code' }, origin.code),
+    line,
+    h('span', { class: 'code' }, destination.code),
+    h('span', { class: 'city from' }, origin.city),
+    h('span', { class: 'city to' }, destination.city));
+}
+
+function details(f) {
+  const rows = [
+    ['Aircraft', f.aircraft],
+    ['Registration', f.registration],
+    ['Callsign', f.callsign],
+    ['Altitude', !f.onGround && f.altitudeFt !== null && `${f.altitudeFt.toLocaleString('en-GB')} ft`],
+    ['Ground speed', f.speedKt !== null && `${Math.round(f.speedKt * 1.15078)} mph`],
+  ].filter(([, value]) => value);
+  return h('span', { class: 'details' }, rows.map(([key, value]) =>
+    h('span', { class: 'pair' }, h('span', { class: 'key' }, key), h('span', { class: 'value' }, value))));
+}
+
+function row(f) {
+  const chosen = f.callsign === selected;
+  const note = f.outOfRange
+    ? `Last position ${ago(f.seenAt)}`
+    : f.minutesToGo !== null && `About ${duration(f.minutesToGo)} to go`;
+  return h('li', {}, h('button', {
+    type: 'button',
+    class: f.outOfRange || f.onGround ? 'flight quiet' : 'flight',
+    'data-callsign': f.callsign,
+    'aria-pressed': String(chosen),
+    onclick: () => select(chosen ? null : f.callsign),
+  },
+  h('span', { class: 'number' }, title(f)),
+  h('span', { class: 'status' }, f.status),
+  routeBar(f),
+  note && h('span', { class: 'note' }, note),
+  chosen && details(f)));
+}
+
+function matches(f, query) {
+  const q = query.trim().toLowerCase().replace(/^(vs|vir)\s*0*(?=\d)/, '$1');
+  return [f.flightNumber, f.callsign, f.registration, f.route?.origin.code, f.route?.origin.city,
+    f.route?.destination.code, f.route?.destination.city]
+    .some((value) => value?.toLowerCase().includes(q));
+}
+
+const rowFor = (callsign) => $('flights').querySelector(`[data-callsign="${CSS.escape(callsign)}"]`);
+
+function renderList() {
+  const query = $('search').value;
+  const visible = data.flights.filter((f) => matches(f, query));
+  const focused = document.activeElement?.dataset?.callsign;
+  $('flights').replaceChildren(...visible.map(row));
+  if (focused) rowFor(focused)?.focus({ preventScroll: true });
+
+  const empty = $('empty');
+  empty.hidden = visible.length > 0 || !data.updatedAt;
+  empty.textContent = data.flights.length
+    ? `No flight matches “${query.trim()}”.`
+    : 'No Virgin Atlantic aircraft are in view right now. This list checks again every minute.';
+}
+
+function renderHeader() {
+  const airborne = data.flights.filter((f) => !f.onGround && !f.outOfRange).length;
+  $('count').textContent = data.updatedAt
+    ? `${airborne} Virgin Atlantic ${airborne === 1 ? 'flight' : 'flights'} in view`
+    : data.error ? 'Flights unavailable' : 'Finding flights…';
+  $('updated').textContent = data.updatedAt
+    ? `Updated ${new Date(data.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+    : '';
+
+  const problem = !navigator.onLine ? 'You’re offline.' : data.error;
+  const message = sample
+    ? 'Sample flights. Live positions aren’t connected yet.'
+    : problem && `${problem} ${data.updatedAt ? 'Positions may be out of date.' : 'Trying again shortly.'}`;
+  $('notice').hidden = !message;
+  $('notice').textContent = message || '';
+}
+
+function render() {
+  renderHeader();
+  renderList();
+  map?.draw(data.flights, selected);
+}
+
+function select(callsign) {
+  selected = callsign;
+  history.replaceState(null, '', callsign ? `#${callsign}` : location.pathname);
+  render();
+  map?.frame(data.flights, selected);
+  if (callsign) rowFor(callsign)?.scrollIntoView({ block: 'nearest' });
+}
+
+// Only ask for positions while the app is on screen, to stay within the data source's daily limit.
+let timer = null;
+let busy = false;
+async function refresh() {
+  clearTimeout(timer);
+  if (document.hidden || busy) return;
+  busy = true;
+  data = await update();
+  busy = false;
+  if (!sample && data.updatedAt) {
+    try {
+      localStorage.setItem(SAVED, JSON.stringify(tracker.save()));
+    } catch {
+      // Storage is full or blocked, so flights out of range are only remembered until the app closes.
+    }
+  }
+  render();
+  if (!framed && data.flights.length) {
+    framed = true;
+    map?.frame(data.flights, selected);
+  }
+  timer = setTimeout(refresh, Math.max(60, data.retryAfterSeconds) * 1000);
+}
+
+if (!map) {
+  $('map').classList.add('map-missing');
+  $('map').textContent = 'The map could not load. The flight list still works.';
+}
+$('search').addEventListener('input', renderList);
+document.addEventListener('visibilitychange', refresh);
+refresh();
+
+navigator.serviceWorker?.register('sw.js').catch(() => {});

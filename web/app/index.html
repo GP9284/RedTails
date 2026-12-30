@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RedTails</title>
+  <meta name="description" content="Unofficial live tracker for Virgin Atlantic flights">
+  <meta name="theme-color" content="#3a1151">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RedTails">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==" crossorigin="">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==" crossorigin=""></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1><img src="favicon.svg" alt="" width="30" height="30">RedTails</h1>
+    <p id="count" aria-live="polite">Finding flights…</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Flights">
+      <div class="tools">
+        <input id="search" type="search" placeholder="Flight, city or airport" aria-label="Search flights" autocomplete="off">
+        <p id="updated"></p>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div class="scroller">
+        <ul id="flights"></ul>
+        <p id="empty" class="empty" hidden></p>
+        <footer>
+          <p>RedTails is an unofficial fan project. It is not affiliated with or endorsed by Virgin Atlantic.</p>
+          <p>Positions from <a href="https://adsb.lol">adsb.lol</a> (ODbL). Routes from <a href="https://adsbdb.com">adsbdb.com</a>. Times to go are estimates.</p>
+        </footer>
+      </div>
+    </section>
+    <div id="map" role="region" aria-label="Map of flights"></div>
+  </main>
+  <noscript>RedTails needs JavaScript to be turned on.</noscript>
+</body>
+</html>

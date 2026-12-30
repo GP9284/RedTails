@@ -1,0 +1,64 @@
+# RedTails web app
+
+Virgin Atlantic flights on a map and in a list, with each one's route, how far it has got
+and roughly how long is left. You can search by flight, city, airport or registration.
+
+## Put it on your iPhone or iPad
+
+1. In the repository on GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions**. This is only needed once.
+2. Merge to `main`. The **Web app** workflow tests the app and publishes it. If it ran before step 1, open it under **Actions** and choose **Run workflow**.
+3. Open the published address in Safari, tap **Share**, then **Add to Home Screen**.
+
+## Turn on live flights
+
+Until this is done the app shows made-up sample flights, and says so.
+
+The position service, [adsb.lol](https://adsb.lol), doesn't let web pages ask it directly, so a small
+relay has to sit in between. [`relay/worker.js`](relay/worker.js) is one for Cloudflare Workers.
+
+1. Make a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+2. Create a Worker, replace its code with `relay/worker.js` and deploy it.
+3. Put the Worker's address in [`app/js/config.js`](app/js/config.js) and merge to `main`.
+
+If the app is published somewhere other than `gp9284.github.io`, add that address to `ALLOWED` in the relay.
+
+## Run it on a computer
+
+There's nothing to install or build. In this folder, `npm start` serves the app at
+http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Node 20.12 or newer.
+
+## Known limits
+
+- **Coverage.** Positions come from volunteers' ground receivers, so flights disappear over
+  mid-ocean and remote areas. They stay listed as "Out of range" with their last position,
+  if the app had seen them.
+- **Daily allowance.** adsb.lol allows 500 requests a day without a key, counted by network
+  address. The relay asks at most about once a minute in each Cloudflare location it runs
+  in. Cloudflare's addresses are shared with other people's Workers, so the service may
+  refuse it more often than that suggests. It may also require a key in future.
+- **Routes** are looked up by callsign on [adsbdb.com](https://adsbdb.com) and can be wrong or
+  missing. A route that contradicts the aircraft's position or heading is hidden.
+- **Lines and times** are great-circle estimates, not the filed flight path or a scheduled arrival.
+- **Aircraft of another type** than the four in the fleet, such as a leased stand-in, won't appear.
+
+## Layout
+
+- `app/`: everything that's published
+- `app/js/flights.js`: which aircraft count, their status, and remembering those out of range
+- `app/js/sources.js` and `app/js/feed.js`: fetching positions and routes, and putting them together
+- `app/js/app.js` and `app/js/map.js`: the list and the map
+- `app/js/samples.js`: the made-up flights
+- `app/sw.js`: lets the app open offline. New files need adding to its list
+- `relay/`: the relay for live positions
+- `tests/`: tests for the parts that don't need a browser
+
+## Before going further
+
+- adsb.lol data is [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+- Route data has its own [conditions](https://adsbdb.com) on copying and publishing.
+- Map tiles are from CARTO, built on OpenStreetMap data. Check CARTO's terms for your use.
+- The map library, [Leaflet](https://leafletjs.com), is loaded from unpkg, so the map needs a connection.
+- "Virgin" and "Virgin Atlantic" are trademarks. RedTails has its own name and icon; keep the
+  unofficial notice and don't add their logo.
+
+Anton and DM Sans are used under the SIL Open Font License, in `app/fonts`.

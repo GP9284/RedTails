@@ -1,0 +1,14 @@
+{
+  "name": "RedTails",
+  "short_name": "RedTails",
+  "description": "Unofficial live tracker for Virgin Atlantic flights",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3a1151",
+  "theme_color": "#3a1151",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
