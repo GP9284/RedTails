@@ -28,6 +28,16 @@ relay has to sit in between. [`relay/worker.js`](relay/worker.js) is one for Clo
    Worker's **Settings → Variables and Secrets**, add a **Secret** named `ADSB_LOL_KEY`. Don't put
    the key in this repository. Without one, adsb.lol often refuses the relay.
 
+### Remember planes that fly out of range
+
+The receivers can't hear much over oceans. The relay can keep each plane's last position until it's heard again.
+
+1. In Cloudflare, open **Storage & Databases → KV** and create a namespace, for example `redtails`.
+2. Open the Worker, then **Settings → Bindings → Add → KV namespace**. Set the variable name to `PLANES`, choose the namespace and deploy.
+3. In the Worker's **Settings**, find **Cron Triggers** (under **Triggers**) and add `*/5 * * * *`.
+
+Every five minutes is 288 requests a day, which leaves room within adsb.lol's daily allowance for the app itself.
+
 If the app is published somewhere other than `gp9284.github.io`, add that address to `ALLOWED` in the relay.
 
 ## Run it on a computer

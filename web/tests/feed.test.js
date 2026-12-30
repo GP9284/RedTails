@@ -5,7 +5,7 @@ import { Tracker } from '../app/js/flights.js';
 import { NAMES, NOSE_ART } from '../app/js/names.js';
 import { sampleAircraft, sampleRoute } from '../app/js/samples.js';
 import { createRouteLookup, fetchAircraft } from '../app/js/sources.js';
-import { LAX, LHR, overAmerica, reply } from './examples.js';
+import { LAX, LHR, MINUTE, overAmerica, reply } from './examples.js';
 
 test('a failed update keeps the last list and passes on how long to wait', async () => {
   let fail = false;
@@ -59,4 +59,19 @@ test('each aircraft is known by its name, and one that is not listed still shows
 test('nose art is only listed for aircraft in the fleet', () => {
   assert.equal(Object.keys(NOSE_ART).length, 20);
   assert.deepEqual(Object.keys(NOSE_ART).filter((registration) => !NAMES[registration]), []);
+});
+
+test('a remembered plane that has landed is left out, and one still on its way is kept', async () => {
+  const hours = 60 * MINUTE;
+  const nearLondon = { ...overAmerica, hex: 'aaa', flight: 'VIR4', lat: 51.6, lon: -2.5, alt_baro: 5000, seen_pos: (2 * hours) / 1000 };
+  const overOcean = { ...overAmerica, seen_pos: (2 * hours) / 1000 };
+  const update = createFeed({
+    tracker: new Tracker(),
+    loadAircraft: async () => [nearLondon, overOcean],
+    lookupRoute: async () => ({ origin: LAX, destination: LHR }),
+    now: () => 10 * hours,
+  });
+  const { flights } = await update();
+  assert.deepEqual(flights.map((f) => f.callsign), ['VIR24M']);
+  assert.equal(flights[0].outOfRange, true);
 });

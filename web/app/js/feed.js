@@ -13,6 +13,7 @@ export function createFeed({ loadAircraft, lookupRoute, tracker, now = Date.now 
         tracker.update(raw, time).map(async (record) => {
           const route = await lookupRoute(record.callsign);
           tracker.setRoute(record.callsign, route);
+          if (tracker.landed(record, time)) return null;
           const flight = withRoute(record, route);
           return {
             ...flight,
@@ -23,7 +24,7 @@ export function createFeed({ loadAircraft, lookupRoute, tracker, now = Date.now 
           };
         }),
       );
-      last = { updatedAt: time, flights: sortFlights(flights), error: null, retryAfterSeconds: 0 };
+      last = { updatedAt: time, flights: sortFlights(flights.filter(Boolean)), error: null, retryAfterSeconds: 0 };
     } catch (error) {
       // Keep showing the last good list.
       last = { ...last, error: 'The flight data source is not responding.', retryAfterSeconds: error.retryAfterSeconds ?? 0 };

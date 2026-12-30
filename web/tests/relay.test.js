@@ -3,6 +3,14 @@ import { test } from 'node:test';
 import { createRelay } from '../relay/worker.js';
 import { MINUTE, overAmerica, reply } from './examples.js';
 
+function kv() {
+  const kept = new Map();
+  return {
+    get: async (name) => (kept.has(name) ? JSON.parse(kept.get(name)) : null),
+    put: async (name, value) => void kept.set(name, value),
+  };
+}
+
 const ask = (relay, origin = 'https://gp9284.github.io', method = 'GET') =>
   relay(new Request('https://relay.test', { method, headers: { origin } }));
 
@@ -56,4 +64,47 @@ test('a refusal says whether a key was sent and what limit applied, but not the 
   const body = await (await ask(relay)).text();
   assert.deepEqual(JSON.parse(body), { message: 'Source unavailable', keySent: true, limit: '1000', remaining: '0' });
   assert.ok(!body.includes('example-key'));
+});
+
+test('a plane that flies out of range is remembered, then forgotten', async () => {
+  let time = 10_000_000, inRange = [overAmerica];
+  const fetchImpl = (...args) => reply(200, { ac: inRange })(...args);
+  const relay = createRelay({ fetchImpl, now: () => time, store: kv() });
+  await relay.remember();
+
+  inRange = [];
+  time += 40 * MINUTE;
+  const [plane] = (await (await ask(relay)).json()).ac;
+  assert.equal(plane.hex, '406d4c');
+  assert.equal(plane.lat, overAmerica.lat);
+  assert.equal(Math.round(plane.seen_pos), 2400);
+
+  time += 5 * 60 * MINUTE;
+  assert.deepEqual((await (await ask(relay)).json()).ac, []);
+});
+
+test('a live position is used rather than the remembered one', async () => {
+  let time = 10_000_000, lat = 38;
+  const fetchImpl = (...args) => reply(200, { ac: [{ ...overAmerica, lat }] })(...args);
+  const relay = createRelay({ fetchImpl, now: () => time, store: kv() });
+  await relay.remember();
+  lat = 40;
+  time += 2 * MINUTE;
+  const { ac } = await (await ask(relay)).json();
+  assert.deepEqual(ac.map((a) => a.lat), [40]);
+});
+
+test('a store that cannot be read neither breaks the relay nor gets overwritten', async () => {
+  let wrote = false;
+  const store = { get: async () => { throw new Error('down'); }, put: async () => { wrote = true; } };
+  const relay = createRelay({ fetchImpl: reply(200, { ac: [overAmerica] }), store });
+  assert.equal((await (await ask(relay)).json()).ac.length, 1);
+  await relay.remember();
+  assert.equal(wrote, false);
+});
+
+test('without a store the timer asks for nothing', async () => {
+  let calls = 0;
+  await createRelay({ fetchImpl: () => calls++ }).remember();
+  assert.equal(calls, 0);
 });

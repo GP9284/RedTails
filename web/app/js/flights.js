@@ -151,6 +151,11 @@ export class Tracker {
     return [...this.#aircraft.values()].map((r) => ({ ...r, outOfRange: now - r.seenAt > OUT_OF_RANGE_AFTER }));
   }
 
+  /** A relay that remembers planes goes on listing them. True once one has clearly landed. */
+  landed(record, now) {
+    return now - record.seenAt > OUT_OF_RANGE_AFTER && this.#finished(record, now);
+  }
+
   /** Route for each callsign, used to decide when a vanished flight has landed. */
   setRoute(callsign, route) {
     this.#routes.set(callsign, route ?? this.#routes.get(callsign) ?? null);
