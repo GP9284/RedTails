@@ -75,3 +75,25 @@ test('a remembered plane that has landed is left out, and one still on its way i
   assert.deepEqual(flights.map((f) => f.callsign), ['VIR24M']);
   assert.equal(flights[0].outOfRange, true);
 });
+
+test('a flying plane that gives no position is still listed, with its route but no times', async () => {
+  const unplaced = { hex: '4080a2', flight: 'VIR355 ', r: 'G-VELJ', t: 'A35K', alt_baro: 38000, seen: 1, rr_lat: 45.1, rr_lon: 25.7 };
+  let raw = [unplaced, { ...unplaced, hex: 'parked', flight: 'VIR1', alt_baro: 'ground' }];
+  let time = 0;
+  const update = createFeed({
+    tracker: new Tracker(), now: () => time, loadAircraft: async () => raw,
+    lookupRoute: async () => ({ origin: LHR, destination: LAX }),
+  });
+  const { flights } = await update();
+  assert.deepEqual(flights.map((f) => [f.callsign, f.lat, f.status, f.progress, f.landingAt]), [['VIR355', null, 'Cruising', null, null]]);
+  assert.equal(flights[0].route.destination.code, 'LAX');
+
+  // Once it says where it is, it has a position like any other.
+  raw = [{ ...unplaced, lat: 52, lon: -3, gs: 480, track: 290, seen_pos: 1 }];
+  time = MINUTE;
+  assert.equal((await update()).flights[0].lat, 52);
+  // Losing the position again keeps the last one.
+  raw = [unplaced];
+  time = 2 * MINUTE;
+  assert.equal((await update()).flights[0].lat, 52);
+});

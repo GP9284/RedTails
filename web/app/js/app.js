@@ -2,7 +2,8 @@
 import { createChecklist } from './checklist.js';
 import { RELAY_URL } from './config.js';
 import { createFeed } from './feed.js';
-import { Tracker } from './flights.js';
+import { airportsAt, sift } from './filters.js';
+import { AIRCRAFT_TYPES, Tracker } from './flights.js';
 import { createLogbook } from './logbook.js';
 import { createMap } from './map.js';
 import { NOSE_ART_PAGE } from './names.js';
@@ -63,11 +64,32 @@ function showPlanes(on) {
 function frameOnce() {
   if (framed || !data.flights.length || !$('map').offsetWidth) return;
   framed = true;
-  map?.frame(data.flights, selected);
+  map?.frame(shown(), selected);
 }
 const map = createMap($('map'), (callsign) => select(callsign));
 
 const title = (f) => f.flightNumber ?? f.callsign;
+
+const PICKS = ['from', 'to', 'status', 'type'];
+const filters = () => ({ query: $('search').value, ...Object.fromEntries(PICKS.map((id) => [id, $(id).value])) });
+/** The flights the list and the map show, after searching and filtering. */
+const shown = () => sift(data.flights, filters());
+
+/** Offers the airports that the listed flights go from and to, keeping whatever is chosen. */
+function renderAirports() {
+  for (const [id, end, word] of [['from', 'origin', 'From'], ['to', 'destination', 'To']]) {
+    const select = $(id);
+    const chosen = select.value;
+    const found = airportsAt(data.flights, end);
+    if (chosen && !found.some(([code]) => code === chosen)) found.push([chosen, '']);
+    // Left alone when nothing has changed, so an open menu isn't disturbed.
+    if (select.dataset.offered === found.join()) continue;
+    select.dataset.offered = found.join();
+    select.replaceChildren(h('option', { value: '' }, `${word} anywhere`),
+      ...found.map(([code, city]) => h('option', { value: code }, [word, code, city].filter(Boolean).join(' '))));
+    select.value = chosen;
+  }
+}
 
 function duration(minutes) {
   const hours = Math.floor(minutes / 60);
@@ -167,6 +189,7 @@ const noseArtLine = (f) => f.noseArt && h('p', { class: 'nose-art' },
 
 /** Take-off, landing and flight time. A ~ marks an estimate. */
 function times(f) {
+  if (f.lat === null) return h('p', { class: 'times-note' }, 'No times, as it isn’t sending its position.');
   if (!f.landingAt) {
     return h('p', { class: 'times-note' }, f.route ? 'Times appear once it’s flying.' : 'No times, as the route isn’t known.');
   }
@@ -183,8 +206,10 @@ function times(f) {
 function routeBar(f) {
   if (!f.route) return h('span', { class: 'no-route' }, 'Route not known');
   const { origin, destination } = f.route;
-  const line = h('span', { class: 'line' }, h('span', { class: 'flown' }), h('span', { class: 'mini-plane' }, planeIcon(90)));
-  line.style.setProperty('--progress', f.progress.toFixed(3));
+  // How far it has got is only drawn when it's known.
+  const known = f.progress !== null;
+  const line = h('span', { class: 'line' }, known && h('span', { class: 'flown' }), known && h('span', { class: 'mini-plane' }, planeIcon(90)));
+  if (known) line.style.setProperty('--progress', f.progress.toFixed(3));
   return h('span', { class: 'route' },
     h('span', { class: 'code' }, origin.code),
     line,
@@ -223,9 +248,9 @@ function details(f) {
 
 function row(f) {
   const chosen = f.callsign === selected;
-  const note = f.outOfRange
-    ? `Last position ${ago(f.seenAt)}`
-    : f.minutesToGo !== null && `Lands ~${clock(toFive(f.landingAt))}, about ${duration(f.minutesToGo)} to go`;
+  const arriving = f.minutesToGo !== null && `Lands ~${clock(toFive(f.landingAt))}, about ${duration(f.minutesToGo)} to go`;
+  let note = f.outOfRange ? `Last position ${ago(f.seenAt)}` : arriving;
+  if (f.lat === null) note = f.outOfRange ? `Last heard ${ago(f.seenAt)}` : 'Not sending its position, so it isn’t on the map';
   return h('li', {}, h('button', {
     type: 'button',
     class: f.outOfRange || f.onGround ? 'flight quiet' : 'flight',
@@ -244,18 +269,17 @@ function row(f) {
   chosen && h('div', { class: 'more' }, flownTick(f), photoFor(f), noseArtLine(f), times(f), details(f)));
 }
 
-function matches(f, query) {
-  const q = query.trim().toLowerCase().replace(/^(vs|vir)\s*0*(?=\d)/, '$1');
-  return [f.name, f.name?.replaceAll(' ', ''), f.flightNumber, f.callsign, f.registration,
-    f.route?.origin.code, f.route?.origin.city, f.route?.destination.code, f.route?.destination.city]
-    .some((value) => value?.toLowerCase().includes(q));
-}
-
 const rowFor = (callsign) => $('flights').querySelector(`[data-callsign="${CSS.escape(callsign)}"]`);
 
 function renderList() {
-  const query = $('search').value;
-  const visible = data.flights.filter((f) => matches(f, query));
+  renderAirports();
+  const visible = shown();
+  const { query, ...picked } = filters();
+  const picks = Object.values(picked).filter(Boolean).length;
+  $('show-filters').textContent = picks ? `Filters (${picks})` : 'Filters';
+  const narrowed = Boolean(picks || query.trim());
+  $('showing').hidden = !narrowed || !data.updatedAt;
+  $('shown-count').textContent = `Showing ${visible.length} of ${data.flights.length}`;
   const active = document.activeElement;
   const focused = active?.dataset?.callsign;
   const ticking = active?.dataset?.tick;
@@ -269,14 +293,14 @@ function renderList() {
   const empty = $('empty');
   empty.hidden = visible.length > 0 || !data.updatedAt;
   empty.textContent = data.flights.length
-    ? `No flight matches “${query.trim()}”.`
+    ? 'No flights match. Change or clear the filters.'
     : 'No Virgin Atlantic aircraft are in view right now. This list checks again every minute.';
 }
 
 function renderHeader() {
   const airborne = data.flights.filter((f) => !f.onGround && !f.outOfRange).length;
   $('count').textContent = data.updatedAt
-    ? `${airborne} Virgin Atlantic ${airborne === 1 ? 'flight' : 'flights'} in view`
+    ? `${airborne} ${airborne === 1 ? 'flight' : 'flights'} in view`
     : data.error ? 'Flights unavailable' : 'Finding flights…';
   $('updated').textContent = data.updatedAt
     ? `Updated ${new Date(data.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -293,7 +317,24 @@ function renderHeader() {
 function render() {
   renderHeader();
   renderList();
-  map?.draw(data.flights, selected);
+  map?.draw(shown(), selected);
+}
+
+/** After a filter changes: lets go of a plane that's now hidden, and moves the map to what's left. */
+function refine() {
+  if (selected && data.flights.length && !shown().some((f) => f.callsign === selected)) {
+    selected = null;
+    history.replaceState(null, '', location.pathname);
+  }
+  render();
+  map?.frame(shown(), selected);
+}
+
+function showFilters(open) {
+  $('sift').hidden = !open;
+  $('show-filters').setAttribute('aria-expanded', String(open));
+  // They sit at the top of the list, which may have been scrolled away.
+  if (open) $('live-scroller').scrollTop = 0;
 }
 
 function select(callsign) {
@@ -301,7 +342,7 @@ function select(callsign) {
   selected = callsign;
   history.replaceState(null, '', callsign ? `#${callsign}` : location.pathname);
   render();
-  map?.frame(data.flights, selected);
+  map?.frame(shown(), selected);
   if (callsign) rowFor(callsign)?.closest('li').scrollIntoView({ block: 'nearest' });
 }
 
@@ -330,7 +371,25 @@ if (!map) {
   $('map').classList.add('map-missing');
   $('map').textContent = 'The map could not load. The flight list still works.';
 }
-$('search').addEventListener('input', renderList);
+$('type').append(...Object.entries(AIRCRAFT_TYPES).map(([value, name]) => h('option', { value }, name)));
+$('search').addEventListener('input', () => {
+  renderList();
+  map?.draw(shown(), selected);
+});
+// The map moves once the search is finished, not at every letter.
+$('search').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter') return;
+  $('search').blur();
+  refine();
+});
+for (const id of PICKS) $(id).addEventListener('change', refine);
+$('show-filters').addEventListener('click', () => showFilters($('sift').hidden));
+$('clear').addEventListener('click', () => {
+  for (const id of ['search', ...PICKS]) $(id).value = '';
+  refine();
+});
+// There's room to have them open on a wide screen. On a phone they'd crowd out the list.
+showFilters(matchMedia('(min-width: 761px)').matches);
 $('tab-live').addEventListener('click', () => showPlanes(false));
 $('tab-planes').addEventListener('click', () => showPlanes(true));
 checklist.draw();

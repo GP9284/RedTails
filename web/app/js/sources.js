@@ -18,6 +18,7 @@ function airport(a) {
   if (!a || !Number.isFinite(a.latitude) || !Number.isFinite(a.longitude)) return null;
   return {
     code: a.iata_code || a.icao_code,
+    ...(a.icao_code && { icao: a.icao_code }),
     city: a.municipality || a.name,
     lat: a.latitude,
     lon: a.longitude,

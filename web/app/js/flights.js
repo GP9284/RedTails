@@ -40,9 +40,12 @@ function position(ac) {
 
 function toRecord(ac, callsign, now, previous) {
   const pos = position(ac);
-  if (!pos) return previous ?? null;
+  // Some planes are heard without saying where they are. An earlier position is kept, and a flying plane
+  // that never had one is still listed, without a position.
+  if (!pos && previous && previous.lat !== null) return previous;
+  if (!pos && !Number.isFinite(ac.alt_baro)) return previous ?? null;
   const onGround = ac.alt_baro === 'ground';
-  const seenAt = now - pos.age * 1000;
+  const seenAt = now - (pos?.age ?? num(ac.seen) ?? 0) * 1000;
   // Only a take-off seen happening counts: on the ground a moment ago, in the air now.
   const justLeft = previous?.onGround && !onGround && seenAt - previous.seenAt < 5 * MINUTE;
   return {
@@ -51,8 +54,8 @@ function toRecord(ac, callsign, now, previous) {
     flightNumber: flightNumber(callsign),
     registration: ac.r ?? previous?.registration ?? null,
     type: ac.t ?? previous?.type ?? null,
-    lat: pos.lat,
-    lon: pos.lon,
+    lat: pos?.lat ?? null,
+    lon: pos?.lon ?? null,
     onGround,
     altitudeFt: onGround ? 0 : num(ac.alt_baro) ?? num(ac.alt_geom),
     speedKt: num(ac.gs),
@@ -91,7 +94,10 @@ const legMinutes = (km, kmh, extraAtMost, kmPerExtra) =>
 
 export function withRoute(flight, route) {
   const unknown = { ...flight, route: null, progress: null, minutesToGo: null, takeoffAt: null, landingAt: null };
-  if (!route || !routeFits(flight, route)) return unknown;
+  if (!route) return unknown;
+  // Without a position there is nothing to check the route against, or to time the flight from.
+  if (flight.lat === null) return { ...unknown, route };
+  if (!routeFits(flight, route)) return unknown;
   const flown = distanceKm(route.origin, flight);
   const left = distanceKm(flight, route.destination);
   const result = { ...unknown, route, progress: flown + left > 0 ? flown / (flown + left) : 0 };
@@ -164,7 +170,7 @@ export class Tracker {
   #finished(record, now) {
     const age = now - record.seenAt;
     if (age > KEEP_AT_MOST) return true;
-    if (record.onGround) return age > 10 * MINUTE;
+    if (record.onGround || record.lat === null) return age > 10 * MINUTE;
     const route = this.#routes.get(record.callsign);
     if (!route || !routeFits(record, route)) return age > 60 * MINUTE;
     const left = distanceKm(record, route.destination);

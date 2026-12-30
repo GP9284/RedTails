@@ -21,7 +21,10 @@
 <body>
   <header class="masthead">
     <h1><img src="icons/icon-192.png" alt="" width="44" height="44">RedTails</h1>
-    <p id="count" aria-live="polite">Finding flights…</p>
+    <div class="status-line">
+      <p id="count" aria-live="polite">Finding flights…</p>
+      <p id="updated"></p>
+    </div>
   </header>
 
   <nav class="tabs" aria-label="Views">
@@ -32,11 +35,22 @@
   <main>
     <section class="panel" id="live" aria-label="Flights">
       <div class="tools">
-        <input id="search" type="search" placeholder="Plane, flight or city" aria-label="Search flights" autocomplete="off">
-        <p id="updated"></p>
+        <input id="search" type="search" placeholder="Name or airport code" aria-label="Search flights" autocomplete="off" enterkeyhint="search">
+        <button type="button" id="show-filters" aria-expanded="false" aria-controls="sift">Filters</button>
       </div>
       <p id="notice" class="notice" role="status" hidden></p>
-      <div class="scroller">
+      <div class="scroller" id="live-scroller">
+        <div id="sift" class="sift" hidden>
+          <select id="from" aria-label="Flying from"></select>
+          <select id="to" aria-label="Flying to"></select>
+          <select id="status" aria-label="In the air or on the ground">
+            <option value="">Any status</option>
+            <option value="air">In the air</option>
+            <option value="ground">On the ground</option>
+          </select>
+          <select id="type" aria-label="Aircraft type"><option value="">All aircraft</option></select>
+        </div>
+        <p id="showing" class="showing" hidden><span id="shown-count"></span> <button type="button" id="clear">Clear</button></p>
         <ul id="flights"></ul>
         <p id="empty" class="empty" hidden></p>
         <footer>

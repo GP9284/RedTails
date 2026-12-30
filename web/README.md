@@ -3,7 +3,8 @@
 Virgin Atlantic flights on a map and in a list, each headed by the aircraft's name, with its route, how far it has got
 and roughly how long is left. Choose a flight for photos of the aircraft to swipe through, when it took off,
 when it's due to land and how long the flight is. You can search by plane name, flight, city,
-airport or registration.
+airport code (LHR or EGLL) or registration, and **Filters** narrows the list and the map by where a flight is from
+and to, whether it's in the air, and the type of aircraft.
 Tick **I’ve flown on this plane** to mark an aircraft. Ticks are saved on your device only.
 **My planes** lists the whole fleet to tick off, counts how many you've flown on, and can show just those, or the rest.
 
@@ -50,6 +51,7 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - **Coverage.** Positions come from volunteers' ground receivers, so flights disappear over
   mid-ocean and remote areas. They stay listed as "Out of range" with their last position,
   if the app had seen them.
+- **No position.** Some planes are heard without saying where they are. They're listed, but not put on the map.
 - **Daily allowance.** adsb.lol allows 500 requests a day without a key, counted by network
   address, and Cloudflare's addresses are shared with other people's Workers. A free key raises
   the limit. The relay asks at most about once a minute in each Cloudflare location it runs in.

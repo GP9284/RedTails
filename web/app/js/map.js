@@ -34,7 +34,8 @@ export function createMap(node, onSelect) {
     iconAnchor: [20, 20],
   });
 
-  function draw(flights, selected) {
+  function draw(listed, selected) {
+    const flights = listed.filter((f) => f.lat !== null);
     const current = new Set();
     for (const f of flights) {
       current.add(f.callsign);
@@ -80,7 +81,10 @@ export function createMap(node, onSelect) {
   }
 
   /** Moves the map in close to the chosen plane, or out to show every flight. */
-  function frame(flights, selected) {
+  function frame(listed, selected) {
+    // A plane with no position leaves the map where it is.
+    if (listed.some((x) => x.callsign === selected && x.lat === null)) return;
+    const flights = listed.filter((f) => f.lat !== null);
     const f = flights.find((x) => x.callsign === selected);
     const animate = !stillness.matches;
     followed = f?.callsign ?? null;
