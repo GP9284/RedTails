@@ -3,6 +3,7 @@ import { RELAY_URL } from './config.js';
 import { createFeed } from './feed.js';
 import { Tracker } from './flights.js';
 import { createMap } from './map.js';
+import { findPhoto } from './photos.js';
 import { sampleAircraft, sampleRoute } from './samples.js';
 import { createRouteLookup, fetchAircraft } from './sources.js';
 import { h, planeIcon } from './ui.js';
@@ -41,6 +42,71 @@ function duration(minutes) {
 
 const ago = (time) => `${duration(Math.max(1, Math.round((Date.now() - time) / 60_000)))} ago`;
 
+const FIVE_MINUTES = 300_000;
+const toFive = (time) => Math.round(time / FIVE_MINUTES) * FIVE_MINUTES;
+
+/** A time where the reader is, with the day when it isn't today. */
+function clock(time) {
+  const when = new Date(time);
+  const at = when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return when.toDateString() === new Date().toDateString()
+    ? at
+    : `${at} ${when.toLocaleDateString('en-GB', { weekday: 'short' })}`;
+}
+
+const pair = ([key, value]) => h('span', { class: 'pair' }, h('span', { class: 'key' }, key), h('span', { class: 'value' }, value));
+const link = (href, ...children) => h('a', { href, target: '_blank', rel: 'noopener' }, ...children);
+
+// Kept between redraws, so a refresh doesn't fetch or flash the picture again.
+const photos = new Map();
+
+function photoFor(f) {
+  const reg = f.registration;
+  if (!reg) return null;
+  const known = photos.get(reg);
+  if (known) return known;
+
+  const figure = h('figure', { class: 'photo' }, h('p', { class: 'photo-note photo-wait' }, 'Looking for a photo…'));
+  photos.set(reg, figure);
+  const say = (text) => figure.replaceChildren(h('p', { class: 'photo-note' }, text));
+  const failed = () => {
+    say('The photo couldn’t load.');
+    setTimeout(() => photos.delete(reg), 60_000); // then try again
+  };
+
+  findPhoto(reg).then((photo) => {
+    if (!photo) return say(`No photo of ${reg} yet.`);
+    const image = h('img', {
+      src: photo.src,
+      width: photo.width,
+      height: photo.height,
+      alt: `${reg}, a Virgin Atlantic ${f.aircraft ?? 'aircraft'}`,
+      onerror: failed,
+    });
+    const licence = photo.licenceUrl ? link(photo.licenceUrl, photo.licence) : photo.licence;
+    figure.replaceChildren(
+      link(photo.page, image),
+      h('figcaption', {}, 'Photo: ', link(photo.page, photo.artist), photo.licence && ', ', photo.licence && licence),
+    );
+  }, failed);
+  return figure;
+}
+
+/** Take-off, landing and flight time. A ~ marks an estimate. */
+function times(f) {
+  if (!f.landingAt) {
+    return h('p', { class: 'times-note' }, f.route ? 'Times appear once it’s flying.' : 'No times, as the route isn’t known.');
+  }
+  const seen = f.tookOffAt !== null && f.tookOffAt !== undefined;
+  return h('div', { class: 'times' },
+    [
+      ['Took off', seen ? clock(f.takeoffAt) : `~${clock(toFive(f.takeoffAt))}`],
+      ['Due to land', `~${clock(toFive(f.landingAt))}`],
+      ['Flight time', `~${duration(toFive(f.landingAt - f.takeoffAt) / 60_000)}`],
+    ].map(pair),
+    h('p', { class: 'times-note' }, '~ is an estimate from distance and speed. Times are yours locally.'));
+}
+
 function routeBar(f) {
   if (!f.route) return h('span', { class: 'no-route' }, 'Route not known');
   const { origin, destination } = f.route;
@@ -62,15 +128,14 @@ function details(f) {
     ['Altitude', !f.onGround && f.altitudeFt !== null && `${f.altitudeFt.toLocaleString('en-GB')} ft`],
     ['Ground speed', f.speedKt !== null && `${Math.round(f.speedKt * 1.15078)} mph`],
   ].filter(([, value]) => value);
-  return h('span', { class: 'details' }, rows.map(([key, value]) =>
-    h('span', { class: 'pair' }, h('span', { class: 'key' }, key), h('span', { class: 'value' }, value))));
+  return h('div', { class: 'details' }, rows.map(pair));
 }
 
 function row(f) {
   const chosen = f.callsign === selected;
   const note = f.outOfRange
     ? `Last position ${ago(f.seenAt)}`
-    : f.minutesToGo !== null && `About ${duration(f.minutesToGo)} to go`;
+    : f.minutesToGo !== null && `Lands ~${clock(toFive(f.landingAt))}, about ${duration(f.minutesToGo)} to go`;
   return h('li', {}, h('button', {
     type: 'button',
     class: f.outOfRange || f.onGround ? 'flight quiet' : 'flight',
@@ -81,8 +146,8 @@ function row(f) {
   h('span', { class: 'number' }, title(f)),
   h('span', { class: 'status' }, f.status),
   routeBar(f),
-  note && h('span', { class: 'note' }, note),
-  chosen && details(f)));
+  note && h('span', { class: 'note' }, note)),
+  chosen && h('div', { class: 'more' }, photoFor(f), times(f), details(f)));
 }
 
 function matches(f, query) {
@@ -97,9 +162,11 @@ const rowFor = (callsign) => $('flights').querySelector(`[data-callsign="${CSS.e
 function renderList() {
   const query = $('search').value;
   const visible = data.flights.filter((f) => matches(f, query));
-  const focused = document.activeElement?.dataset?.callsign;
+  const active = document.activeElement;
+  const focused = active?.dataset?.callsign;
   $('flights').replaceChildren(...visible.map(row));
   if (focused) rowFor(focused)?.focus({ preventScroll: true });
+  else if (active?.isConnected) active.focus({ preventScroll: true }); // a photo credit that was moved
 
   const empty = $('empty');
   empty.hidden = visible.length > 0 || !data.updatedAt;
@@ -136,7 +203,7 @@ function select(callsign) {
   history.replaceState(null, '', callsign ? `#${callsign}` : location.pathname);
   render();
   map?.frame(data.flights, selected);
-  if (callsign) rowFor(callsign)?.scrollIntoView({ block: 'nearest' });
+  if (callsign) rowFor(callsign)?.closest('li').scrollIntoView({ block: 'nearest' });
 }
 
 // Only ask for positions while the app is on screen, to stay within the data source's daily limit.

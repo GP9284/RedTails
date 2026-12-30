@@ -11,6 +11,9 @@ export const AIRCRAFT_TYPES = {
 const MINUTE = 60_000;
 const OUT_OF_RANGE_AFTER = 3 * MINUTE;
 const KEEP_AT_MOST = 5 * 60 * MINUTE;
+// The position feed has no departure or arrival times, so they are estimated with these.
+const TYPICAL_KMH = 830;
+const DETOUR = 1.03; // flights go a little further than the great circle
 
 const clean = (s) => (typeof s === 'string' ? s.trim().toUpperCase() : '');
 const num = (v) => (Number.isFinite(v) ? v : null);
@@ -39,6 +42,9 @@ function toRecord(ac, callsign, now, previous) {
   const pos = position(ac);
   if (!pos) return previous ?? null;
   const onGround = ac.alt_baro === 'ground';
+  const seenAt = now - pos.age * 1000;
+  // Only a take-off seen happening counts: on the ground a moment ago, in the air now.
+  const justLeft = previous?.onGround && !onGround && seenAt - previous.seenAt < 5 * MINUTE;
   return {
     hex: ac.hex,
     callsign,
@@ -52,7 +58,8 @@ function toRecord(ac, callsign, now, previous) {
     speedKt: num(ac.gs),
     track: num(ac.track) ?? num(ac.true_heading) ?? previous?.track ?? null,
     verticalRate: num(ac.baro_rate) ?? num(ac.geom_rate),
-    seenAt: now - pos.age * 1000,
+    seenAt,
+    tookOffAt: onGround ? null : justLeft ? seenAt : previous?.tookOffAt ?? null,
   };
 }
 
@@ -78,19 +85,25 @@ export function statusOf(flight) {
   return flight.altitudeFt >= 20_000 ? 'Cruising' : 'In the air';
 }
 
+/** Minutes to fly one end of the route, with a few extra for the climb or the approach. */
+const legMinutes = (km, kmh, extraAtMost, kmPerExtra) =>
+  ((km * DETOUR) / kmh) * 60 + Math.min(extraAtMost, km / kmPerExtra);
+
 export function withRoute(flight, route) {
-  if (!route || !routeFits(flight, route)) {
-    return { ...flight, route: null, progress: null, minutesToGo: null };
-  }
+  const unknown = { ...flight, route: null, progress: null, minutesToGo: null, takeoffAt: null, landingAt: null };
+  if (!route || !routeFits(flight, route)) return unknown;
   const flown = distanceKm(route.origin, flight);
   const left = distanceKm(flight, route.destination);
-  const estimate = !flight.onGround && !flight.outOfRange && flight.speedKt > 200;
-  return {
-    ...flight,
-    route,
-    progress: flown + left > 0 ? flown / (flown + left) : 0,
-    minutesToGo: estimate ? Math.max(5, Math.round((left / (flight.speedKt * 1.852)) * 12) * 5) : null,
-  };
+  const result = { ...unknown, route, progress: flown + left > 0 ? flown / (flown + left) : 0 };
+  if (flight.onGround || !(flight.speedKt > 120)) return result;
+
+  // At cruise the ground speed reflects the wind along the way. Lower down it says little.
+  const kmh = flight.altitudeFt >= 25_000 && flight.speedKt > 300 ? flight.speedKt * 1.852 : TYPICAL_KMH;
+  const after = legMinutes(left, kmh, 15, 20);
+  result.takeoffAt = flight.tookOffAt ?? flight.seenAt - legMinutes(flown, kmh, 10, 30) * MINUTE;
+  result.landingAt = flight.seenAt + after * MINUTE;
+  if (!flight.outOfRange) result.minutesToGo = Math.max(5, Math.round(after / 5) * 5);
+  return result;
 }
 
 /**

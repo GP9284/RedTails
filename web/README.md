@@ -1,7 +1,9 @@
 # RedTails web app
 
 Virgin Atlantic flights on a map and in a list, with each one's route, how far it has got
-and roughly how long is left. You can search by flight, city, airport or registration.
+and roughly how long is left. Choose a flight for a photo of the aircraft, when it took off,
+when it's due to land and how long the flight is. You can search by flight, city, airport or
+registration.
 
 ## Put it on your iPhone or iPad
 
@@ -41,7 +43,12 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
   the limit. The relay asks at most about once a minute in each Cloudflare location it runs in.
 - **Routes** are looked up by callsign on [adsbdb.com](https://adsbdb.com) and can be wrong or
   missing. A route that contradicts the aircraft's position or heading is hidden.
-- **Lines and times** are great-circle estimates, not the filed flight path or a scheduled arrival.
+- **Lines and times** are great-circle estimates, not the filed flight path or a schedule. The
+  position feed has no departure or arrival times, so they're worked out from distance and speed
+  and can be out by half an hour or more. A take-off is exact only if the app was open to see it.
+- **Photos** come from [Wikimedia Commons](https://commons.wikimedia.org), found by registration.
+  They're of the right aircraft but may be a few years old, and a new one may have none. Each is
+  shown with its photographer and licence, which must stay.
 - **Aircraft of another type** than the four in the fleet, such as a leased stand-in, won't appear.
 
 ## Layout
@@ -50,6 +57,7 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/flights.js`: which aircraft count, their status, and remembering those out of range
 - `app/js/sources.js` and `app/js/feed.js`: fetching positions and routes, and putting them together
 - `app/js/app.js` and `app/js/map.js`: the list and the map
+- `app/js/photos.js`: finding a photo of an aircraft
 - `app/js/samples.js`: the made-up flights
 - `app/sw.js`: lets the app open offline. New files need adding to its list
 - `relay/`: the relay for live positions
