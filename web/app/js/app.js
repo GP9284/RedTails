@@ -2,7 +2,7 @@
 import { createAlerts } from './alerts.js';
 import { createArrivals } from './arrivalsview.js';
 import { makeBackup, readBackup } from './backup.js';
-import { createChecklist } from './checklist.js';
+import { createChecklist, timesFlown } from './checklist.js';
 import { RELAY_URL } from './config.js';
 import { flightOf, nearest, parseFlight } from './extras.js';
 import { createFeed } from './feed.js';
@@ -14,6 +14,8 @@ import { createLogbookView } from './logbookview.js';
 import { createMap } from './map.js';
 import { NOSE_ART_PAGE, planeName } from './names.js';
 import { findPhotos } from './photos.js';
+import { tally } from './recap.js';
+import { createRecapView } from './recapview.js';
 import { sampleAircraft, sampleRoute } from './samples.js';
 import { createRouteLookup, fetchAircraft } from './sources.js';
 import { createTicks, FLOWN, SPOTTED } from './ticks.js';
@@ -60,10 +62,16 @@ const logbookView = createLogbookView({
   journal,
   nameOf,
   onAdded: (registration) => tick(flown, registration, true),
-  onChanged: () => checklist.draw(unsaved),
+  onChanged: () => {
+    renderList();
+    checklist.draw(unsaved);
+  },
+  onRecap: () => recapView.open(),
   backup: saveBackup,
   restore,
 });
+
+const recapView = createRecapView({ journal, flown, nameOf });
 
 /** Ticks or unticks a plane, then redraws what shows it. */
 function tick(ticks, registration, on) {
@@ -355,6 +363,12 @@ function details(f) {
   return h('div', { class: 'details' }, rows.map(pair));
 }
 
+/** "Flown", with how many times once the logbook knows of more than one. */
+function flownLabel(registration) {
+  const count = tally(journal.all()).find((p) => p.registration === registration)?.count ?? 0;
+  return count > 1 ? timesFlown(count) : 'Flown';
+}
+
 function row(f) {
   const chosen = f.callsign === selected;
   const tracked = isPinned(f);
@@ -376,7 +390,7 @@ function row(f) {
   h('span', { class: 'heading' },
     h('span', { class: 'name' }, f.name ?? title(f)),
     f.name && h('span', { class: 'flight-no' }, title(f)),
-    flown.has(f.registration) && h('span', { class: 'been' }, '✓ Flown')),
+    flown.has(f.registration) && h('span', { class: 'been' }, `✓ ${flownLabel(f.registration)}`)),
   h('span', { class: 'status' }, f.status),
   routeBar(f),
   note && h('span', { class: 'note' }, note)),

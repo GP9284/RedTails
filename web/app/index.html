@@ -102,6 +102,13 @@
     <section class="panel" id="logbook" aria-label="Logbook" hidden>
       <div class="scroller">
         <div id="totals" class="totals"></div>
+        <button type="button" id="make-recap" class="make-recap" hidden>Make my recap video</button>
+        <div id="tally" class="tally" hidden>
+          <h2>Planes you’ve flown most</h2>
+          <ol id="tally-list"></ol>
+          <button type="button" id="tally-more" hidden></button>
+          <p id="no-tally" class="hint">Choose the plane when you add a flight and it’s counted here.</p>
+        </div>
         <form id="log-form" class="log-form" novalidate>
           <h2>Add a flight</h2>
           <label>From <select id="log-from"><option value="">Choose</option></select></label>
@@ -128,6 +135,20 @@
     </div>
     <p id="toast" class="toast" role="status" hidden></p>
   </main>
+  <dialog id="recap" class="recap" aria-labelledby="recap-title">
+    <div class="recap-head">
+      <h2 id="recap-title">Your recap</h2>
+      <select id="recap-year" aria-label="Which flights"></select>
+      <button type="button" id="recap-close">Close</button>
+    </div>
+    <div class="recap-stage"><canvas id="recap-film" width="1080" height="1920" role="img" aria-label="Animation of your flights"></canvas></div>
+    <p id="recap-status" role="status"></p>
+    <div class="recap-actions">
+      <button type="button" id="recap-share" class="primary" hidden>Share video</button>
+      <a id="recap-save" hidden>Save video</a>
+      <button type="button" id="recap-again" hidden>Play again</button>
+    </div>
+  </dialog>
   <noscript>RedTails needs JavaScript to be turned on.</noscript>
 </body>
 </html>

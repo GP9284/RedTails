@@ -2,13 +2,14 @@
 import { AIRPORTS, airportByCode } from './airports.js';
 import { isoDay } from './format.js';
 import { milesOf, totals } from './journal.js';
+import { tally } from './recap.js';
 import { FLEET } from './names.js';
 import { h } from './ui.js';
 
 const day = (date) => (date ? new Date(`${date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No date');
 
-/** `onAdded` is told about each flight added by hand, `backup` and `restore` handle the file. */
-export function createLogbookView({ journal, nameOf, onAdded, onChanged, backup, restore }) {
+/** `onAdded` is told about each flight added by hand, `backup` and `restore` handle the file, `onRecap` makes the video. */
+export function createLogbookView({ journal, nameOf, onAdded, onChanged, onRecap, backup, restore }) {
   const $ = (id) => document.getElementById(id);
   const say = (text) => { $('log-message').textContent = text; };
 
@@ -20,6 +21,31 @@ export function createLogbookView({ journal, nameOf, onAdded, onChanged, backup,
       .map(([registration, name]) => h('option', { value: registration }, name)))));
   $('log-date').value = isoDay();
   $('log-from').value = 'LHR';
+  let allPlanes = false; // the tally shows the top few until asked for the rest
+  const TOP = 3;
+
+  /** How many times you've flown on each plane, with a bar against the most flown. */
+  function drawTally(all) {
+    const planes = tally(all);
+    const most = planes[0]?.count ?? 1;
+    $('tally-list').replaceChildren(...planes.slice(0, allPlanes ? planes.length : TOP).map((p) => {
+      const bar = h('span', { class: 'meter', 'aria-hidden': 'true' }, h('span', {}));
+      bar.firstChild.style.width = `${(p.count / most) * 100}%`;
+      return h('li', {},
+        h('span', { class: 'tally-name' }, nameOf(p.registration)),
+        h('span', { class: 'tally-count' }, p.count === 1 ? '1 flight' : `${p.count} flights`),
+        bar);
+    }));
+    $('tally-more').hidden = planes.length <= TOP;
+    $('tally-more').textContent = allPlanes ? 'Show fewer' : `Show all ${planes.length} planes`;
+    $('no-tally').hidden = planes.length > 0;
+    $('tally').hidden = all.length === 0;
+  }
+  $('tally-more').addEventListener('click', () => {
+    allPlanes = !allPlanes;
+    drawTally(journal.all());
+  });
+  $('make-recap').addEventListener('click', onRecap);
 
   function row(e) {
     const plane = e.registration ? nameOf(e.registration) : '';
@@ -46,6 +72,8 @@ export function createLogbookView({ journal, nameOf, onAdded, onChanged, backup,
       [t.flights, t.flights === 1 ? 'flight' : 'flights'], [t.miles, 'miles'],
       [t.airports, t.airports === 1 ? 'airport' : 'airports'], [t.countries, t.countries === 1 ? 'country' : 'countries'],
     ].map(([number, word]) => h('span', {}, h('strong', {}, number.toLocaleString('en-GB')), word)));
+    drawTally(all);
+    $('make-recap').hidden = all.length === 0;
     $('trips').replaceChildren(...all.map(row));
     $('no-trips').hidden = all.length > 0;
   }

@@ -13,6 +13,9 @@ Tick **I’ve flown on this plane** or **I’ve spotted it** to mark an aircraft
 - **My planes** lists the whole fleet to tick off as flown or spotted, and awards badges.
 - **Logbook** keeps your flights and adds up the miles, airports and countries. It can also save a backup
   of your ticks and logbook, and restore one. Both are saved on your device only, so keep a backup.
+- **Plane tally** counts your logged flights on each plane, in the logbook, in My planes and on the live list.
+- **Recap video** turns your logbook into a short animation, for one year or all time, to share or save. It is
+  recorded on your device, has no sound, and needs a browser that can record a canvas.
 - **Alerts** send a notification when a plane you've chosen takes off.
 
 ## Put it on your iPhone or iPad
@@ -96,6 +99,7 @@ http://localhost:8000, and `npm test` runs the tests. They need Python 3 and Nod
 - `app/js/ticks.js`, `journal.js`, `badges.js` and `backup.js`: what you've ticked and logged
 - `app/js/extras.js`: arrivals, the tracked flight and the nearest plane
 - `app/js/alerts.js`: signing up for take-off alerts
+- `app/js/recap.js`, `recapfilm.js` and `recapview.js`: the figures, the animation and its screen
 - `app/js/airports.js`: the airports the logbook offers
 - `app/js/names.js`: each aircraft's name, and who is on its nose where Virgin says. Add new ones
   here as they join the fleet. The nose artwork belongs to Virgin, so don't copy it into the app

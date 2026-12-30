@@ -14,7 +14,7 @@ export function h(tag, props = {}, ...children) {
 
 // A little airliner seen from above, nose up: white, with red engines, wingtips and tail.
 // Our own drawing in the airline's colours. It deliberately carries no logo. style.css colours the parts.
-const LIVERY = [
+export const LIVERY = [
   ['red', 'M21.5 35.5 12 42.5v3l10-2.7zM26.5 35.5l9.5 7v3l-10-2.7z'], // tailplane
   ['wing', 'M21.5 17 2.5 29.5v3.8L21.5 27.5zM26.5 17l19 12.5v3.8l-19-5.8z'],
   ['red', 'M2.5 29.5 9 25.2v6l-6.5 2.1zM45.5 29.5 39 25.2v6l6.5 2.1z'], // wingtips

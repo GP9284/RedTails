@@ -1,6 +1,7 @@
 // "My planes": every aircraft in the fleet, to tick off, with badges for how you're getting on.
 import { badges } from './badges.js';
 import { FLEET } from './names.js';
+import { tally } from './recap.js';
 import { h } from './ui.js';
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'en-GB');
@@ -18,6 +19,8 @@ export function fleetGroups(ticked) {
   return others.length ? [...groups, { type: 'Other aircraft', planes: others }] : groups;
 }
 
+export const timesFlown = (count) => `Flown ${count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`}`;
+
 const NOTHING = {
   flown: 'No planes ticked as flown yet. Choose All, then tick the ones you’ve flown on.',
   spotted: 'No planes spotted yet. Choose All, then tick the ones you’ve seen.',
@@ -30,6 +33,7 @@ export function createChecklist({ flown, spotted, alerts, journal, onFlown, onSp
   const filters = [...document.querySelectorAll('[data-show]')];
   let show = 'all';
   let unsavedNow = false;
+  let times = new Map(); // logged flights on each plane
 
   const wanted = ({ registration }) => ({
     all: true,
@@ -62,7 +66,8 @@ export function createChecklist({ flown, spotted, alerts, journal, onFlown, onSp
     return h('li', { class: 'plane' },
       h('span', { class: 'who' },
         h('span', { class: 'name' }, plane.name),
-        plane.name !== plane.registration && h('span', { class: 'flight-no' }, plane.registration)),
+        plane.name !== plane.registration && h('span', { class: 'flight-no' }, plane.registration),
+        times.has(plane.registration) && h('span', { class: 'times-flown' }, timesFlown(times.get(plane.registration)))),
       box('flown', flown, plane, 'Flown on', onFlown),
       box('spotted', spotted, plane, 'Spotted', onSpotted),
       bell);
@@ -93,6 +98,7 @@ export function createChecklist({ flown, spotted, alerts, journal, onFlown, onSp
     $('save-warning').hidden = !unsavedNow;
     for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.show === show));
     drawBadges();
+    times = new Map(tally(journal.all()).map((p) => [p.registration, p.count]));
 
     const ticking = document.activeElement?.dataset?.own;
     const sections = groups.flatMap(({ type, planes }) => {
